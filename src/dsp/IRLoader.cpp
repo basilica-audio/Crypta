@@ -77,6 +77,65 @@ namespace cryp
         // Convolution() defaults to Latency{0} (zero added latency by
         // construction), so the dry path never needs compensating delay.
         mixer.setWetLatency (0.0f);
+
+        scratch.setSize (static_cast<int> (spec.numChannels), static_cast<int> (spec.maximumBlockSize));
+        enableGain.reset (spec.sampleRate, 0.02);
+        enableGain.setCurrentAndTargetValue (enableGain.getTargetValue());
+        flushSamplesRemaining = 0;
+    }
+
+    void IRLoader::process (juce::dsp::AudioBlock<float>& block) noexcept
+    {
+        applyPendingChanges();
+
+        const auto numSamples = static_cast<int> (block.getNumSamples());
+        const auto numChannels = block.getNumChannels();
+        auto spare = juce::dsp::AudioBlock<float> (scratch)
+                         .getSubsetChannelBlock (0, numChannels)
+                         .getSubBlock (0, block.getNumSamples());
+
+        const auto fading = enableGain.isSmoothing();
+
+        if (! fading && enableGain.getTargetValue() <= 0.0f)
+        {
+            if (flushSamplesRemaining > 0)
+            {
+                spare.clear();
+                juce::dsp::ProcessContextReplacing<float> flush (spare);
+                convolution.process (flush);
+                flushSamplesRemaining -= numSamples;
+            }
+
+            return;
+        }
+
+        if (fading)
+            spare.copyFrom (juce::dsp::AudioBlock<const float> (block));
+
+        mixer.pushDrySamples (juce::dsp::AudioBlock<const float> (block));
+
+        juce::dsp::ProcessContextReplacing<float> context (block);
+        convolution.process (context);
+
+        mixer.mixWetSamples (block);
+
+        // One IR length, plus Convolution's own 50 ms engine crossfade.
+        flushSamplesRemaining = static_cast<int> ((getTailLengthSeconds() + 0.05) * preparedSampleRate)
+                                + scratch.getNumSamples();
+
+        if (! fading)
+            return;
+
+        for (int sample = 0; sample < numSamples; ++sample)
+        {
+            const auto gain = enableGain.getNextValue();
+
+            for (size_t channel = 0; channel < numChannels; ++channel)
+            {
+                auto* data = block.getChannelPointer (channel);
+                data[sample] = gain * data[sample] + (1.0f - gain) * spare.getChannelPointer (channel)[sample];
+            }
+        }
     }
 
     void IRLoader::clearImpulseResponse()
@@ -130,6 +189,8 @@ namespace cryp
         {
             convolution.reset();
             mixer.reset();
+            flushSamplesRemaining = 0;
+            enableGain.setCurrentAndTargetValue (enableGain.getTargetValue());
         }
 
         const juce::SpinLock::ScopedTryLockType stageGuard (stageLock);
