@@ -1196,6 +1196,8 @@ void CryptaAudioProcessor::processChunk (juce::dsp::AudioBlock<float>& chunk) no
     // the cabsim" architecture (docs/design-brief.md). Skipped entirely when
     // disabled for a guaranteed bit-exact bypass rather than relying on
     // mix==0.
+    irLoader.applyPendingChanges();
+
     if (irEnabled->load (std::memory_order_relaxed) >= 0.5f)
         irLoader.process (midHighSumBlock);
 
