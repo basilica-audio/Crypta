@@ -71,7 +71,7 @@
 // deliberately NOT a claim to reproduce the release run's trap: that trap
 // lives in the XPC bridge, above this processor's API surface, and no
 // in-process test can reach it. The gate that catches that class is
-// pluginval, and .github/scripts/validate-macos-x86_64-slice.sh is what keeps
+// pluginval, and the shared validate-macos action (basilica-audio/.github) is what keeps
 // it pointed at the right hosting mode.
 
 namespace
