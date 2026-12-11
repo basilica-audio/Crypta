@@ -33,6 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **NaN, Inf or overflowing input no longer silences the plugin until the next transport reset.**
+  Non-finite input samples are replaced by 0; a non-finite output block is cleared and every
+  stage reset. *Sound-changing at non-neutral settings:* no, finite audio is untouched.
+- **Host-side bypass keeps the reported latency.** `processBlockBypassed()` passed the input
+  through early; it now delays it like the bypass parameter does. *Sound-changing at
+  non-neutral settings:* no.
 - **Six factory presets cleared the bass DI while pushing the suite reference programme past
   0 dBFS** — including `Default`, which is also the fresh-instance state. The `outputGain`
   trims from the issue #34 item 1 fix were derived against the DI alone, and the DI does not
