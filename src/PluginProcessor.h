@@ -4,6 +4,7 @@
 #include <juce_dsp/juce_dsp.h>
 
 #include <functional>
+#include <mutex>
 #include <vector>
 
 #include "dsp/BandEQ.h"
@@ -154,13 +155,21 @@ public:
     // The absolute path of the file the slot was last loaded from, or an
     // empty string when the slot holds a factory IR loaded by index, a raw
     // buffer, or nothing. Display/bookkeeping only - nothing resolves by it.
-    juce::String getCurrentIrFilePath() const { return currentIrFilePath; }
+    juce::String getCurrentIrFilePath() const
+    {
+        const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+        return currentIrFilePath;
+    }
 
     // Lowercase SHA-256 of the FILE BYTES the slot's current IR was decoded
     // from, or an empty string when nothing (or a raw untracked buffer) is
     // loaded. This is what a saved preset records, and what the
     // alreadyLoaded short-circuit in resolveIrReference() compares against.
-    juce::String getCurrentIrContentHash() const { return currentIrContentHash; }
+    juce::String getCurrentIrContentHash() const
+    {
+        const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+        return currentIrContentHash;
+    }
 
     // A copy of the raw samples most recently loaded into the convolver (and
     // the sample rate they were tagged with), kept for tests and future UI:
@@ -487,6 +496,12 @@ private:
     basilica::ir::IrContentIndex irContentIndex;
     juce::File bundledIrCacheDirectoryOverride; // empty = the real location
     juce::String presetIrNotice;
+
+    // Guards the slot bookkeeping below and unresolvedStateIr: presets and
+    // host state calls may arrive on different threads. Never taken by the
+    // audio thread. getLoadedImpulseResponse() returns a reference and is
+    // only safe while nothing else is loading (it is used by tests).
+    mutable std::recursive_mutex irSlotMutex;
 
     juce::String currentIrContentHash;   // empty = untracked or nothing loaded
     juce::String currentIrDisplayName;
