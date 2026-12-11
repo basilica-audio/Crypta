@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Host-side bypass keeps the reported latency.** `processBlockBypassed()` passed the input
   through early; it now delays it like the bypass parameter does. *Sound-changing at
   non-neutral settings:* no.
+- **IR slot bookkeeping is thread-safe** (#132, CRYPTA-06). A state or preset save during an IR
+  load could read a half-written string. *Sound-changing at non-neutral settings:* no.
 - **Switching the IR stage on no longer replays an old tail** (#132, CRYPTA-05). The convolver
   is flushed with silence after switching off, and the switch crossfades over 20 ms.
   *Sound-changing at non-neutral settings:* only around the switch itself.

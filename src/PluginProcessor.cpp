@@ -1451,6 +1451,8 @@ void CryptaAudioProcessor::setStateInformation (const void* data, int sizeInByte
 
 void CryptaAudioProcessor::writeIrStateProperties (juce::ValueTree& state) const
 {
+    const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+
     const auto reference = currentIrContentHash.isNotEmpty()
                                ? IrStateReference { currentIrContentHash, currentIrDisplayName, currentIrFilePath }
                                : unresolvedStateIr;
@@ -1506,6 +1508,7 @@ void CryptaAudioProcessor::restoreIrFromState (const IrStateReference& reference
     {
         // Another project's cabinet must not stand in for this one. The
         // reference is kept so that saving again does not lose it.
+        const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
         clearImpulseResponse();
         unresolvedStateIr = reference;
         presetIrNotice = "The impulse response \"" + reference.displayName
@@ -1649,6 +1652,8 @@ bool CryptaAudioProcessor::loadImpulseResponseFromFile (const juce::File& file)
 
 void CryptaAudioProcessor::clearImpulseResponse()
 {
+    const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+
     irLoader.clearImpulseResponse();
 
     loadedIrBuffer.setSize (0, 0);
@@ -1665,6 +1670,8 @@ void CryptaAudioProcessor::applyLoadedImpulseResponse (juce::AudioBuffer<float> 
                                                        const juce::String& displayName,
                                                        const juce::String& filePath)
 {
+    const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+
     // The observable copy first (the buffer is about to be moved from).
     loadedIrBuffer.makeCopyOf (irBuffer);
     loadedIrSampleRate = irSampleRate;
@@ -1737,6 +1744,8 @@ void CryptaAudioProcessor::setBundledIrCacheDirectoryForTests (const juce::File&
 CryptaAudioProcessor::ResolvedIrReference
 CryptaAudioProcessor::resolveIrReference (const juce::String& contentHash)
 {
+    const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+
     const auto wanted = contentHash.trim().toLowerCase();
 
     // Nothing to resolve. Kept separate from notFound because they mean
@@ -1783,6 +1792,8 @@ CryptaAudioProcessor::resolveIrReference (const juce::String& contentHash)
 
 void CryptaAudioProcessor::capturePresetIrReferences (juce::DynamicObject& presetObject)
 {
+    const std::lock_guard<std::recursive_mutex> lock (irSlotMutex);
+
     // Writes nothing at all when the slot holds no tracked IR (identity
     // passthrough, or a raw buffer of unknown provenance), so such a preset
     // is byte-identical to what the pre-#111 saver produced.
