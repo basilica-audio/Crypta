@@ -148,6 +148,14 @@ namespace cryp
         // a generous ceiling that still refuses the pathological case.
         static constexpr int maximumImpulseResponseSamples = 960000;
 
+        // Limits on what a file may claim before anything is allocated for it.
+        // 64 MiB holds the sample ceiling in stereo 32-bit several times over.
+        static constexpr juce::int64 maximumImpulseResponseFileBytes = 64 * 1024 * 1024;
+        static constexpr int maximumImpulseResponseFileChannels = 8;
+        static constexpr double minimumImpulseResponseSampleRate = 8000.0;
+        static constexpr double maximumImpulseResponseSampleRate = 768000.0;
+        static constexpr int truncationFadeSamples = 1024;
+
     private:
         std::vector<FactoryIRAsset> assets;
         int rejectedAssetCount = 0;

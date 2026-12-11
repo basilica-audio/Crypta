@@ -1,5 +1,7 @@
 #include "FactoryIRs.h"
 
+#include <cmath>
+
 namespace cryp
 {
     bool isApprovedFactoryIRLicence (juce::StringRef licence) noexcept
@@ -94,11 +96,18 @@ namespace cryp
         if (reader == nullptr)
             return false;
 
-        const auto numChannels = static_cast<int> (reader->numChannels);
+        // Checked on the header's own values, before allocating for them.
+        if (reader->numChannels < 1 || reader->numChannels > maximumImpulseResponseFileChannels
+            || ! (reader->sampleRate >= minimumImpulseResponseSampleRate
+                  && reader->sampleRate <= maximumImpulseResponseSampleRate))
+            return false;
+
+        // The convolver is stereo; further channels are ignored.
+        const auto numChannels = juce::jmin (2, static_cast<int> (reader->numChannels));
         const auto numSamples = static_cast<int> (juce::jmin (reader->lengthInSamples,
                                                                static_cast<juce::int64> (maximumImpulseResponseSamples)));
 
-        if (numChannels <= 0 || numSamples <= 0 || reader->sampleRate <= 0.0)
+        if (numSamples <= 0)
             return false;
 
         destination.setSize (numChannels, numSamples);
@@ -106,6 +115,18 @@ namespace cryp
 
         if (! reader->read (&destination, 0, numSamples, 0, true, numChannels > 1))
             return false;
+
+        // One NaN in an IR would make every output sample NaN.
+        for (int channel = 0; channel < numChannels; ++channel)
+            for (int sample = 0; sample < numSamples; ++sample)
+                if (! std::isfinite (destination.getSample (channel, sample)))
+                    return false;
+
+        if (reader->lengthInSamples > numSamples)
+        {
+            const auto fade = juce::jmin (truncationFadeSamples, numSamples);
+            destination.applyGainRamp (numSamples - fade, fade, 1.0f, 0.0f);
+        }
 
         sampleRateOut = reader->sampleRate;
         return true;
