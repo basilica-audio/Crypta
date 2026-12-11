@@ -20,18 +20,28 @@ namespace cryp
 {
     void IRLoader::prepare (const juce::dsp::ProcessSpec& spec, float initialWetMixProportion01)
     {
-        // Serialised against loadImpulseResponse() - see the class-level
-        // threading comment in IRLoader.h. Both this method and
-        // loadImpulseResponse() are message-thread-only by contract, but
-        // prepareToPlay() (this method's only production caller) runs on
-        // whatever thread the host chooses, which is not guaranteed to be
-        // JUCE's message thread - the same false assumption that caused
-        // basilica-audio/Nave's std::bad_function_call crash (PR #28).
         const std::lock_guard<std::recursive_mutex> lock (messageThreadMutex);
 
         // Remembered for clearImpulseResponse(), which has to tag the identity
         // IR with the same rate this call does.
         preparedSampleRate = spec.sampleRate;
+
+        // Drain the stage: convolution.prepare() below installs whatever is
+        // queued, so the first block already plays it.
+        juce::AudioBuffer<float> pendingIr;
+        double pendingRate = 0.0;
+        bool pendingNormalise = false;
+        bool pending = false;
+
+        {
+            const juce::SpinLock::ScopedLockType stageGuard (stageLock);
+            pending = std::exchange (stagePending, false);
+            pendingIr = std::move (stagedIr);
+            pendingRate = stagedSampleRate;
+            pendingNormalise = stagedNormalise;
+        }
+
+        resetPending.store (false, std::memory_order_release);
 
         // Only an empty slot gets the identity IR, tagged with this session's
         // rate (see IRLoader.h). A loaded IR must not be replaced here (issue
@@ -43,6 +53,15 @@ namespace cryp
                                               juce::dsp::Convolution::Stereo::yes,
                                               juce::dsp::Convolution::Trim::no,
                                               juce::dsp::Convolution::Normalise::no);
+        }
+        else if (pending)
+        {
+            convolution.loadImpulseResponse (std::move (pendingIr),
+                                              pendingRate,
+                                              juce::dsp::Convolution::Stereo::yes,
+                                              juce::dsp::Convolution::Trim::no,
+                                              pendingNormalise ? juce::dsp::Convolution::Normalise::yes
+                                                               : juce::dsp::Convolution::Normalise::no);
         }
 
         convolution.prepare (spec);
@@ -64,51 +83,59 @@ namespace cryp
     {
         const std::lock_guard<std::recursive_mutex> lock (messageThreadMutex);
 
-        // Tagged with the prepared session rate for exactly the reason
-        // prepare() does it (see the class-level comment in IRLoader.h):
-        // Convolution resamples any IR whose stated rate differs from the
-        // session's, and resampling a single-sample impulse smears it.
-        convolution.loadImpulseResponse (makeIdentityImpulseResponse(),
-                                          preparedSampleRate,
-                                          juce::dsp::Convolution::Stereo::yes,
-                                          juce::dsp::Convolution::Trim::no,
-                                          juce::dsp::Convolution::Normalise::no);
+        // Tagged with the prepared session rate so Convolution does not
+        // resample (and smear) the single-sample impulse.
+        stage (makeIdentityImpulseResponse(), preparedSampleRate, false);
 
         loadedIrTailSeconds = 0.0;
         userImpulseResponseLoaded = false;
     }
 
-    void IRLoader::reset()
-    {
-        convolution.reset();
-        mixer.reset();
-    }
-
     void IRLoader::loadImpulseResponse (juce::AudioBuffer<float> irBuffer, double irSampleRate)
     {
-        // Serialised against prepare() - see the class-level threading
-        // comment in IRLoader.h. This method is reachable today as public
-        // API via CryptaAudioProcessor::loadImpulseResponse() even though
-        // no production UI wires it up yet, so it is a real, live second
-        // entry point into the shared juce::dsp::Convolution instance, not
-        // a hypothetical one.
         const std::lock_guard<std::recursive_mutex> lock (messageThreadMutex);
 
-        // Issue #58: captured before the buffer is moved into Convolution
-        // below. A duration in seconds is invariant under Convolution's
-        // internal resampling to the session rate, so this is the IR's real
-        // tail length regardless of what sample rate the session itself
-        // runs at.
+        // Issue #58: a duration in seconds is invariant under resampling, so
+        // this is the tail length at any session rate.
         loadedIrTailSeconds = irSampleRate > 0.0
                                   ? static_cast<double> (irBuffer.getNumSamples()) / irSampleRate
                                   : 0.0;
-
         userImpulseResponseLoaded = true;
 
-        convolution.loadImpulseResponse (std::move (irBuffer),
-                                          irSampleRate,
+        stage (std::move (irBuffer), irSampleRate, true);
+    }
+
+    void IRLoader::stage (juce::AudioBuffer<float> irBuffer, double irSampleRate, bool normalise)
+    {
+        const juce::SpinLock::ScopedLockType stageGuard (stageLock);
+
+        // Swapped, so a superseded staged IR is freed by this thread when
+        // irBuffer goes out of scope, after the lock is released.
+        std::swap (stagedIr, irBuffer);
+        stagedSampleRate = irSampleRate;
+        stagedNormalise = normalise;
+        stagePending = true;
+    }
+
+    void IRLoader::applyPendingChanges() noexcept
+    {
+        if (resetPending.exchange (false, std::memory_order_acq_rel))
+        {
+            convolution.reset();
+            mixer.reset();
+        }
+
+        const juce::SpinLock::ScopedTryLockType stageGuard (stageLock);
+
+        if (! stageGuard.isLocked() || ! stagePending)
+            return;
+
+        stagePending = false;
+        convolution.loadImpulseResponse (std::move (stagedIr),
+                                          stagedSampleRate,
                                           juce::dsp::Convolution::Stereo::yes,
                                           juce::dsp::Convolution::Trim::no,
-                                          juce::dsp::Convolution::Normalise::yes);
+                                          stagedNormalise ? juce::dsp::Convolution::Normalise::yes
+                                                          : juce::dsp::Convolution::Normalise::no);
     }
 }

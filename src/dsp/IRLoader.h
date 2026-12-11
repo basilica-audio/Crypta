@@ -2,6 +2,7 @@
 
 #include <juce_dsp/juce_dsp.h>
 
+#include <atomic>
 #include <mutex>
 
 // Cab-sim IR loader (issue #42), the final stage before output. Wraps
@@ -31,33 +32,16 @@
 // milestone (see docs/manual.md); loadImpulseResponse() here is the DSP-side
 // seam a future GUI file browser (or preset system) will call.
 //
-// Threading: per JUCE's docs, Convolution::loadImpulseResponse() is
-// wait-free and safe to call from the audio thread, but this class's
-// loadImpulseResponse() is intended to be called from the message thread
-// (e.g. in response to a GUI file-picker or preset load) - it takes
-// ownership of (moves) the supplied buffer, so the caller must not also
-// touch it on the audio thread afterwards.
-//
-// Cross-thread hardening (ported from basilica-audio/Nave PR #28, which hit
-// this exact bug class in CabConvolutionEngine - see
-// tests/CrossThreadReprepareTests.cpp for the full write-up). prepare() and
-// loadImpulseResponse() both ultimately call
-// juce::dsp::Convolution::loadImpulseResponse(), whose background hand-off
-// (juce::dsp::BackgroundMessageQueue::push(), JUCE 8.0.14
-// juce_Convolution.cpp) is documented "only safe to call from a single
-// thread at a time." CryptaAudioProcessor has two call sites for these two
-// methods that are not guaranteed to run on the same thread:
-// prepareToPlay() (called by the host on a thread the VST3/AU contract only
-// guarantees is *not* the audio thread - not that it is JUCE's message
-// thread) and the public CryptaAudioProcessor::loadImpulseResponse(), a
-// seam intended for a future GUI file picker / preset system but already
-// reachable today as public API. `messageThreadMutex` below serialises the
-// two, structurally removing the race rather than narrowing its window. It
-// is a std::recursive_mutex only because loadImpulseResponse() is safe to
-// call reentrantly from within prepare() were that ever needed - taken by
-// prepare() and loadImpulseResponse() only; NEVER by process()/reset()/
-// setWetMixProportion(), which stay lock- and allocation-free for the
-// audio thread.
+// Threading (issue #129): juce::dsp::Convolution's load queue accepts one
+// producer at a time, and Convolution::process() and reset() are producers as
+// well as loadImpulseResponse(). So while audio runs only the audio thread
+// calls into Convolution: loadImpulseResponse()/clearImpulseResponse() stage
+// the new IR, reset() raises a flag, and applyPendingChanges() hands both over.
+// prepare() is the exception; the host does not run process() during it.
+// `messageThreadMutex` serialises prepare(), loadImpulseResponse() and
+// clearImpulseResponse() against each other, because hosts may call
+// prepareToPlay() off the message thread (see
+// tests/CrossThreadReprepareTests.cpp). The audio thread never takes it.
 namespace cryp
 {
     class IRLoader
@@ -71,17 +55,19 @@ namespace cryp
         // Message-thread-only (see the class-level threading comment above) -
         // serialised against loadImpulseResponse() via messageThreadMutex.
         void prepare (const juce::dsp::ProcessSpec& spec, float initialWetMixProportion01);
-        void reset();
+
+        // Takes effect at the next applyPendingChanges().
+        void reset() noexcept { resetPending.store (true, std::memory_order_release); }
+
+        // Audio thread: call once per block, also while the IR stage is
+        // bypassed. Wait-free; a contended stage is retried on the next block.
+        void applyPendingChanges() noexcept;
 
         void setWetMixProportion (float wetMixProportion01) noexcept { mixer.setWetMixProportion (wetMixProportion01); }
 
-        // Loads a new impulse response. Not real-time safe by contract of
-        // this wrapper (even though the underlying JUCE call is wait-free) -
-        // call from the message thread only. `irSampleRate` is the sample
-        // rate the buffer's samples were captured/generated at; Convolution
-        // resamples internally to match the session's sample rate.
-        // Serialised against prepare() via messageThreadMutex - see the
-        // class-level threading comment above.
+        // Stages a new impulse response; not for the audio thread.
+        // `irSampleRate` is the rate the samples were captured at; Convolution
+        // resamples to the session rate.
         void loadImpulseResponse (juce::AudioBuffer<float> irBuffer, double irSampleRate);
 
         // Restores the safe-by-default state: the correctly-rate-tagged
@@ -106,13 +92,15 @@ namespace cryp
         // to the host so bounce/freeze/render-tail decisions account for the
         // actual convolution tail once a real cab IR is loaded, rather than
         // a hardcoded 0.
-        double getTailLengthSeconds() const noexcept { return loadedIrTailSeconds; }
+        double getTailLengthSeconds() const noexcept { return loadedIrTailSeconds.load (std::memory_order_relaxed); }
 
         // In-place: convolution + irMix dry/wet blend. Callers should skip
         // calling this entirely when irEnabled is off, for a guaranteed
         // bit-exact bypass rather than relying on mix==0.
         void process (juce::dsp::AudioBlock<float>& block) noexcept
         {
+            applyPendingChanges();
+
             mixer.pushDrySamples (juce::dsp::AudioBlock<const float> (block));
 
             juce::dsp::ProcessContextReplacing<float> context (block);
@@ -128,7 +116,7 @@ namespace cryp
         // See getTailLengthSeconds() above. 0.0 until a real IR is loaded
         // (the identity IR installed by prepare() has a negligible/zero
         // tail by design).
-        double loadedIrTailSeconds = 0.0;
+        std::atomic<double> loadedIrTailSeconds { 0.0 };
 
         // False while the slot is empty, i.e. holds the identity IR.
         bool userImpulseResponseLoaded = false;
@@ -139,13 +127,18 @@ namespace cryp
         // replaces.
         double preparedSampleRate = 44100.0;
 
-        // Serialises prepare() against loadImpulseResponse() - see the
-        // class-level threading comment above. Recursive rather than plain,
-        // matching Nave's CabConvolutionEngine pattern, so a future
-        // message-thread-only method calling another one of this class's
-        // message-thread-only methods (there is none today, but Nave's
-        // equivalent grew that shape over time) does not self-deadlock.
-        // Never locked by process()/reset()/setWetMixProportion().
+        // See the class-level threading comment.
+        void stage (juce::AudioBuffer<float> irBuffer, double irSampleRate, bool normalise);
+
         mutable std::recursive_mutex messageThreadMutex;
+
+        // The hand-off to the audio thread, guarded by stageLock.
+        juce::SpinLock stageLock;
+        juce::AudioBuffer<float> stagedIr;
+        double stagedSampleRate = 0.0;
+        bool stagedNormalise = false;
+        bool stagePending = false;
+
+        std::atomic<bool> resetPending { false };
     };
 }
