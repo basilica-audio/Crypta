@@ -130,6 +130,9 @@ namespace cryp
         // tail by design).
         double loadedIrTailSeconds = 0.0;
 
+        // False while the slot is empty, i.e. holds the identity IR.
+        bool userImpulseResponseLoaded = false;
+
         // The rate prepare() was last called with; see clearImpulseResponse().
         // Defaults to juce::dsp::ProcessSpec's own conventional default so a
         // pre-prepare() call behaves no worse than the JUCE fallback it

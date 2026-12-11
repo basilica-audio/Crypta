@@ -480,10 +480,7 @@ private:
     juce::String currentIrDisplayName;
     juce::String currentIrFilePath;      // empty for factory-by-index / raw loads
 
-    // See getLoadedImpulseResponse(). NOTE: deliberately not touched by
-    // prepareToPlay(), which re-installs the identity IR in the irLoader -
-    // the loaded-cab-does-not-survive-re-prepare behaviour predates #111 and
-    // is tracked separately.
+    // See getLoadedImpulseResponse().
     juce::AudioBuffer<float> loadedIrBuffer;
     double loadedIrSampleRate = 0.0;
 

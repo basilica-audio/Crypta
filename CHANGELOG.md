@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Host-side bypass keeps the reported latency.** `processBlockBypassed()` passed the input
   through early; it now delays it like the bypass parameter does. *Sound-changing at
   non-neutral settings:* no.
+- **A loaded impulse response survives `prepareToPlay()`** (#130). A sample-rate or block-size
+  change, an offline bounce or a plain re-prepare replaced the cabinet with the identity IR while
+  the plugin still reported it as loaded. *Sound-changing at non-neutral settings:* yes, with the
+  IR stage enabled and an IR loaded the cabinet is now heard where it was silently dropped.
+
 - **Six factory presets cleared the bass DI while pushing the suite reference programme past
   0 dBFS** — including `Default`, which is also the fresh-instance state. The `outputGain`
   trims from the issue #34 item 1 fix were derived against the DI alone, and the DI does not
