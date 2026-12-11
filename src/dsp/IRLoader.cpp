@@ -33,27 +33,17 @@ namespace cryp
         // IR with the same rate this call does.
         preparedSampleRate = spec.sampleRate;
 
-        // Explicitly (re)install a correctly-rate-tagged identity IR *before*
-        // convolution.prepare(), per JUCE's own recommendation ("it is
-        // recommended to call loadImpulseResponse() before prepare() if a
-        // specific IR must be active during the first process() call") - so
-        // "no IR loaded yet" is a guaranteed bit-exact passthrough at this
-        // session's sample rate from the very first block (see class-level
-        // comment in IRLoader.h). loadImpulseResponse() itself is wait-free/
-        // real-time safe per JUCE's docs, but this call happens here in
-        // prepare() (message thread), never from processBlock().
-        convolution.loadImpulseResponse (makeIdentityImpulseResponse(),
-                                          spec.sampleRate,
-                                          juce::dsp::Convolution::Stereo::yes,
-                                          juce::dsp::Convolution::Trim::no,
-                                          juce::dsp::Convolution::Normalise::no);
-
-        // Issue #58: the single-sample identity IR has a negligible/zero
-        // tail by design (see the class-level comment above), so re-arm the
-        // reported tail length back to 0 whenever (re)prepared - matching
-        // the freshly-installed identity IR, not whatever was loaded before
-        // a sample-rate/block-size change.
-        loadedIrTailSeconds = 0.0;
+        // Only an empty slot gets the identity IR, tagged with this session's
+        // rate (see IRLoader.h). A loaded IR must not be replaced here (issue
+        // #130): Convolution keeps it and resamples it for the new spec.
+        if (! userImpulseResponseLoaded)
+        {
+            convolution.loadImpulseResponse (makeIdentityImpulseResponse(),
+                                              spec.sampleRate,
+                                              juce::dsp::Convolution::Stereo::yes,
+                                              juce::dsp::Convolution::Trim::no,
+                                              juce::dsp::Convolution::Normalise::no);
+        }
 
         convolution.prepare (spec);
 
@@ -85,6 +75,7 @@ namespace cryp
                                           juce::dsp::Convolution::Normalise::no);
 
         loadedIrTailSeconds = 0.0;
+        userImpulseResponseLoaded = false;
     }
 
     void IRLoader::reset()
@@ -111,6 +102,8 @@ namespace cryp
         loadedIrTailSeconds = irSampleRate > 0.0
                                   ? static_cast<double> (irBuffer.getNumSamples()) / irSampleRate
                                   : 0.0;
+
+        userImpulseResponseLoaded = true;
 
         convolution.loadImpulseResponse (std::move (irBuffer),
                                           irSampleRate,
