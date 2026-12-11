@@ -83,6 +83,13 @@ namespace cryp
     {
         const std::lock_guard<std::recursive_mutex> lock (messageThreadMutex);
 
+        // An empty slot already holds (or has staged) the identity IR. Loading
+        // it again would make Convolution crossfade between two equal engines,
+        // which is not bit-exact and depends on its background thread's timing,
+        // so restoring a session without an IR would not render repeatably.
+        if (! userImpulseResponseLoaded)
+            return;
+
         // Tagged with the prepared session rate so Convolution does not
         // resample (and smear) the single-sample impulse.
         stage (makeIdentityImpulseResponse(), preparedSampleRate, false);
