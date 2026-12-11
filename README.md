@@ -29,7 +29,7 @@ Crypta is a Parallax-style bass plugin built on JUCE 8. As of v0.2.0 it splits y
   - **Razor** — tight overdrive: soft clip, mid hump
   - Clean/distorted blend control, plus drive/tone/output level
 - **4-band EQ** post-sum (LowShelf / Peak / Peak / HighShelf), re-anchored default frequencies (80/500/2800/5000 Hz, sourced from the same design lineage's hardware tone stack)
-- **IR loader** (cabinet simulation), relocated in v0.2.0 to process only the Mid+High post-sum signal — the low band never passes through it, matching the reference class's own architecture. Convolution engine is live; bundled factory IRs and a GUI file browser land in a later milestone
+- **IR loader** (cabinet simulation) on the Mid+High signal only; the low band bypasses it. Four modelled cabinet IRs are built in (generated, CC0-1.0, not recordings of real cabinets). There is no in-plugin IR browser yet
 - **Delay-compensated, phase-aligned signal path** — the Mid+High branch's shared oversampling latency is reported to the host, the low band is time-aligned to match, and a phase-alignment allpass filter keeps the cascaded three-way sum flat-magnitude
 - **Presets** — factory + user presets, save/save-as/delete, import/export (single files and zip banks), German localisation of the preset UI frame
 - **State migration** — a v0.1.x session's single crossover frequency is migrated to the new Split High parameter on load
