@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "dsp/NonFiniteGuard.h"
 #include "dsp/SplitGap.h"
 #include "ir/BundledIrSource.h"
 #include "ir/IrLibrary.h"
@@ -857,6 +858,9 @@ void CryptaAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     for (auto channel = totalNumInputChannels; channel < totalNumOutputChannels; ++channel)
         buffer.clear (channel, 0, buffer.getNumSamples());
 
+    // A NaN or Inf would stay in the recursive filter states for good.
+    basilica::scrubNonFinite (buffer);
+
     // Issue #87: bypass is a crossfade (bypassWetMix, advanced per-sample in
     // applyBypassCrossfade()) between the wet chain below - which keeps
     // running unconditionally, bypassed or not, so none of its state
@@ -989,6 +993,33 @@ void CryptaAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 
         applyBypassCrossfade (juce::dsp::AudioBlock<const float> (dryChunk), chunk);
     }
+
+    // Finite but enormous input can still overflow inside the chain: drop the
+    // block and clear every stage (reset() does not allocate).
+    if (! basilica::allSamplesFinite (buffer))
+    {
+        reset();
+        buffer.clear();
+    }
+}
+
+void CryptaAudioProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    for (auto channel = getTotalNumInputChannels(); channel < getTotalNumOutputChannels(); ++channel)
+        buffer.clear (channel, 0, buffer.getNumSamples());
+
+    if (preparedBlockSize <= 0)
+        return;
+
+    // A NaN left in the delay line would reach processBlock()'s dry blend.
+    basilica::scrubNonFinite (buffer);
+
+    // The host's own bypass still has to honour the latency we report.
+    auto block = juce::dsp::AudioBlock<float> (buffer)
+                     .getSubsetChannelBlock (0, static_cast<size_t> (getTotalNumInputChannels()));
+    bypassDryDelay.process (juce::dsp::ProcessContextReplacing<float> (block));
 }
 
 void CryptaAudioProcessor::processChunk (juce::dsp::AudioBlock<float>& chunk) noexcept
