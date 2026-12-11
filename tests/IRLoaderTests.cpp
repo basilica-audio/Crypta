@@ -92,7 +92,10 @@ TEST_CASE ("IRLoader: 0% mix is a passthrough regardless of the loaded IR", "[ir
     // juce_Convolution.cpp's ConvolutionEngineQueue) - process a few blocks
     // so the loaded IR (if it were audible) would definitely be active
     // before the assertion below.
+    // Cleared: AudioBuffer does not initialise its memory, and a NaN left in
+    // the convolver's history would reach the dry signal as NaN * 0.
     juce::AudioBuffer<float> warmup (2, numSamples);
+    warmup.clear();
     juce::dsp::AudioBlock<float> warmupBlock (warmup);
 
     for (int i = 0; i < 4; ++i)

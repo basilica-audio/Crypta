@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Host-side bypass keeps the reported latency.** `processBlockBypassed()` passed the input
   through early; it now delays it like the bypass parameter does. *Sound-changing at
   non-neutral settings:* no.
+- **Loading or clearing an IR while audio runs no longer races the convolution queue** (#129).
+  The message thread and the audio thread both fed `juce::dsp::Convolution`'s single-producer
+  queue, which can abort the host. Loads, clears and resets are now handed to the audio thread.
+  *Sound-changing at non-neutral settings:* no; a swap made while audio runs starts one block
+  later.
 - **A loaded impulse response survives `prepareToPlay()`** (#130). A sample-rate or block-size
   change, an offline bounce or a plain re-prepare replaced the cabinet with the identity IR while
   the plugin still reported it as loaded. *Sound-changing at non-neutral settings:* yes, with the
