@@ -75,6 +75,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Default` preset as the startup state, so `Default`'s trim is also the fresh-instance gain
   staging, and a fresh instance rendering the suite reference at +0.16 dBFS was the same defect.
   The `outputGain` *parameter default* stays 0 dB.
+- **IR files are bounded before they are decoded** (#132, CRYPTA-04). Files over 64 MiB, more
+  than 8 channels, sample rates outside 8 to 768 kHz and non-finite samples are refused; extra
+  channels beyond two are ignored; an over-long IR now fades out instead of being cut.
+  *Sound-changing at non-neutral settings:* only for IRs longer than 960000 samples.
+
 ### Fixed
 
 - **The x86_64 AU validation gate was testing a transport the plugin never ships into**, and
