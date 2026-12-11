@@ -65,6 +65,11 @@ namespace cryp
 
         void setWetMixProportion (float wetMixProportion01) noexcept { mixer.setWetMixProportion (wetMixProportion01); }
 
+        // Audio thread, or before prepare(). Switching crossfades; while off,
+        // process() flushes the convolver with silence for one IR length and
+        // then leaves the block bit-exactly alone.
+        void setEnabled (bool shouldBeEnabled) noexcept { enableGain.setTargetValue (shouldBeEnabled ? 1.0f : 0.0f); }
+
         // Stages a new impulse response; not for the audio thread.
         // `irSampleRate` is the rate the samples were captured at; Convolution
         // resamples to the session rate.
@@ -94,24 +99,19 @@ namespace cryp
         // a hardcoded 0.
         double getTailLengthSeconds() const noexcept { return loadedIrTailSeconds.load (std::memory_order_relaxed); }
 
-        // In-place: convolution + irMix dry/wet blend. Callers should skip
-        // calling this entirely when irEnabled is off, for a guaranteed
-        // bit-exact bypass rather than relying on mix==0.
-        void process (juce::dsp::AudioBlock<float>& block) noexcept
-        {
-            applyPendingChanges();
-
-            mixer.pushDrySamples (juce::dsp::AudioBlock<const float> (block));
-
-            juce::dsp::ProcessContextReplacing<float> context (block);
-            convolution.process (context);
-
-            mixer.mixWetSamples (block);
-        }
+        // In-place: convolution + irMix dry/wet blend. Blocks must not exceed
+        // the prepared block size.
+        void process (juce::dsp::AudioBlock<float>& block) noexcept;
 
     private:
         juce::dsp::Convolution convolution;
         juce::dsp::DryWetMixer<float> mixer;
+
+        // See setEnabled(). `scratch` holds the unprocessed block during the
+        // crossfade and the silence used to flush.
+        juce::SmoothedValue<float> enableGain { 1.0f };
+        juce::AudioBuffer<float> scratch;
+        int flushSamplesRemaining = 0;
 
         // See getTailLengthSeconds() above. 0.0 until a real IR is loaded
         // (the identity IR installed by prepare() has a negligible/zero

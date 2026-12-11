@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Host-side bypass keeps the reported latency.** `processBlockBypassed()` passed the input
   through early; it now delays it like the bypass parameter does. *Sound-changing at
   non-neutral settings:* no.
+- **Switching the IR stage on no longer replays an old tail** (#132, CRYPTA-05). The convolver
+  is flushed with silence after switching off, and the switch crossfades over 20 ms.
+  *Sound-changing at non-neutral settings:* only around the switch itself.
 - **The IR slot is saved with the host session** (#131). A reopened project restored `irEnabled`
   and `irMix` against an empty slot. The state now records the IR's SHA-256, name and path and
   resolves it like a preset does; a missing file is reported and its reference kept.
