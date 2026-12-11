@@ -27,7 +27,7 @@ ctest --test-dir build --output-on-failure
 Release/universal + pluginval + auval run in CI.
 
 ## Conventions & guardrails
-- JUCE 8.0.14 via CPM · C++20 · AGPLv3 · Pamplejuce `SharedCode` · manufacturer `Yvsv`, plugin code `Cryp`, `com.yvesvogl.crypta`.
+- JUCE 8.0.18-security via CPM · C++20 · AGPLv3 · Pamplejuce `SharedCode` · manufacturer `Yvsv`, plugin code `Cryp`, `com.yvesvogl.crypta`.
 - Real-time safety (no alloc/lock/IO/log on the audio thread; allocate in `prepareToPlay`; `reset()` clears state; `ScopedNoDenormals`; smoothed params).
 - DryWetMixer gotcha: prime `setWetMixProportion` before `reset()` (see the suite's overture for the pattern).
 - `main` protected — feature branch + PR, green CI required, Conventional Commits. New DSP needs tests (flat-sum/null, NaN/Inf, state round-trip).
