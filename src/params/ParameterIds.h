@@ -118,6 +118,11 @@ namespace ParamIDs
     // browser can adopt it without a migration.
     inline constexpr auto irLibraryFolderProperty = "irLibraryFolder";
 
+    // The IR slot's reference in the host session state (issue #131).
+    inline constexpr auto irContentHashProperty = "irContentHash";
+    inline constexpr auto irDisplayNameProperty = "irDisplayName";
+    inline constexpr auto irFilePathProperty = "irFilePath";
+
     //==============================================================================
     // v0.3.0 "circuit-grade bass engine" additions (12 IDs, 39 -> 51 total).
     //
