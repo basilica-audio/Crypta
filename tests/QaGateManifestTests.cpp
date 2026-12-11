@@ -111,12 +111,12 @@ namespace
     {
         std::set<std::string> tags;
 
-        for (const auto* info : Catch::getRegistryHub().getTestCaseRegistry().getAllInfos())
+        // getAllTests() rather than getAllInfos(): Catch2 v3.16 removed the
+        // latter from ITestCaseRegistry, and TestCaseHandle::getTestCaseInfo()
+        // exists in every v3 release this repo has pinned.
+        for (const auto& handle : Catch::getRegistryHub().getTestCaseRegistry().getAllTests())
         {
-            if (info == nullptr)
-                continue;
-
-            for (const auto& tag : info->tags)
+            for (const auto& tag : handle.getTestCaseInfo().tags)
             {
                 // Tag::original carries the tag without its brackets.
                 tags.insert ("[" + std::string (tag.original.data(), tag.original.size()) + "]");
