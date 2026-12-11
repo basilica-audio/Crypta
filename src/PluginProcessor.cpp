@@ -683,6 +683,7 @@ void CryptaAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
     // IR loader. v0.2.0 relocates this stage to process the Mid+High
     // post-sum signal only (see processChunk()) - its own prepare()/mix
     // priming contract is unchanged from v1.
+    irLoader.setEnabled (irEnabled->load (std::memory_order_relaxed) >= 0.5f);
     irLoader.prepare (spec, irMixPercent->load (std::memory_order_relaxed) / 100.0f);
 
     // v0.3.0 safety clip and metering.
@@ -957,6 +958,7 @@ void CryptaAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     eq.setHighShelf (eqHighShelfFreqHz->load (std::memory_order_relaxed), eqHighShelfGainDb->load (std::memory_order_relaxed));
 
     irLoader.setWetMixProportion (irMixPercent->load (std::memory_order_relaxed) / 100.0f);
+    irLoader.setEnabled (irEnabled->load (std::memory_order_relaxed) >= 0.5f);
 
     juce::dsp::AudioBlock<float> fullBlock (buffer);
 
@@ -1193,13 +1195,9 @@ void CryptaAudioProcessor::processChunk (juce::dsp::AudioBlock<float>& chunk) no
     // Cab-sim IR loader (v0.2.0: relocated here, between the Mid+High sum
     // and the final three-way sum) - the Low band structurally never passes
     // through this call, matching the reference class's "low band bypasses
-    // the cabsim" architecture (docs/design-brief.md). Skipped entirely when
-    // disabled for a guaranteed bit-exact bypass rather than relying on
-    // mix==0.
-    irLoader.applyPendingChanges();
-
-    if (irEnabled->load (std::memory_order_relaxed) >= 0.5f)
-        irLoader.process (midHighSumBlock);
+    // the cabsim" architecture (docs/design-brief.md). The loader itself
+    // leaves the block bit-exactly alone when disabled.
+    irLoader.process (midHighSumBlock);
 
     // Final sum: Low (delay-compensated) + [Mid+High, post-IR].
     chunk.replaceWithSumOf (lowBlock, midHighSumBlock);
