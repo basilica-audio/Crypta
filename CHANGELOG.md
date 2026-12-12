@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Host-side bypass keeps the reported latency.** `processBlockBypassed()` passed the input
   through early; it now delays it like the bypass parameter does. *Sound-changing at
   non-neutral settings:* no.
+- **The IR slot is saved with the host session** (#131). A reopened project restored `irEnabled`
+  and `irMix` against an empty slot. The state now records the IR's SHA-256, name and path and
+  resolves it like a preset does; a missing file is reported and its reference kept.
+  *Sound-changing at non-neutral settings:* yes, a restored session now plays its cabinet.
+  Sessions saved by earlier versions carry no reference and load as before.
 - **Loading or clearing an IR while audio runs no longer races the convolution queue** (#129).
   The message thread and the audio thread both fed `juce::dsp::Convolution`'s single-producer
   queue, which can abort the host. Loads, clears and resets are now handed to the audio thread.

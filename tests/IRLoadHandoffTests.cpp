@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <thread>
 
 // Issue #129: juce::dsp::Convolution's load queue has one producer slot, and
@@ -120,4 +121,42 @@ TEST_CASE ("IR slot: loading and clearing while audio runs stays finite", "[ir][
 
     loaderThread.join();
     CHECK (allFinite);
+}
+
+TEST_CASE ("IRLoader: clearing an empty slot leaves the render bit-identical", "[ir][dsp]")
+{
+    cryp::IRLoader untouched;
+    cryp::IRLoader cleared;
+
+    for (auto* loader : { &untouched, &cleared })
+        loader->prepare ({ rate, static_cast<juce::uint32> (blockSize), 2 }, 1.0f);
+
+    cleared.clearImpulseResponse();
+
+    auto differingBlocks = 0;
+
+    for (int index = 0; index < 40; ++index)
+    {
+        juce::AudioBuffer<float> expected (2, blockSize);
+        TestHelpers::fillWithSine (expected, rate, 400.0, 0.5f, index * blockSize);
+
+        juce::AudioBuffer<float> actual;
+        actual.makeCopyOf (expected);
+
+        juce::dsp::AudioBlock<float> expectedBlock (expected);
+        juce::dsp::AudioBlock<float> actualBlock (actual);
+        untouched.process (expectedBlock);
+        cleared.process (actualBlock);
+
+        for (int channel = 0; channel < 2; ++channel)
+            if (std::memcmp (expected.getReadPointer (channel), actual.getReadPointer (channel),
+                             sizeof (float) * static_cast<size_t> (blockSize)) != 0)
+                ++differingBlocks;
+
+        // Time for Convolution's background thread to build a replacement
+        // engine, had one been requested.
+        juce::Thread::sleep (5);
+    }
+
+    CHECK (differingBlocks == 0);
 }

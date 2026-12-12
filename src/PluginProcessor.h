@@ -472,6 +472,18 @@ private:
                                      const juce::String& displayName,
                                      const juce::String& filePath);
 
+    // Issue #131: what the session state records about the IR slot.
+    struct IrStateReference
+    {
+        juce::String contentHash, displayName, filePath;
+    };
+
+    void writeIrStateProperties (juce::ValueTree& state) const;
+    void restoreIrFromState (const IrStateReference& reference);
+
+    // A restored reference whose file was not found on this machine.
+    IrStateReference unresolvedStateIr;
+
     basilica::ir::IrContentIndex irContentIndex;
     juce::File bundledIrCacheDirectoryOverride; // empty = the real location
     juce::String presetIrNotice;

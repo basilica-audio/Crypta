@@ -1396,7 +1396,8 @@ juce::AudioProcessorParameter* CryptaAudioProcessor::getBypassParameter() const
 //==============================================================================
 void CryptaAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    const auto state = apvts.copyState();
+    auto state = apvts.copyState();
+    writeIrStateProperties (state);
     const std::unique_ptr<juce::XmlElement> xml (state.createXml());
 
     // Stamp the schema version so setStateInformation() can tell state that
@@ -1428,7 +1429,93 @@ void CryptaAudioProcessor::setStateInformation (const void* data, int sizeInByte
     // ValueTree's parameter children, so it is not carried into the APVTS
     // state - it is purely a serialisation-format marker, re-stamped on every
     // getStateInformation().
-    apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+    auto newState = juce::ValueTree::fromXml (*xmlState);
+
+    // Taken out of the tree again: the slot members are the source of truth.
+    const auto hasIrReference = newState.hasProperty (ParamIDs::irContentHashProperty);
+    const IrStateReference irReference {
+        newState.getProperty (ParamIDs::irContentHashProperty).toString(),
+        newState.getProperty (ParamIDs::irDisplayNameProperty).toString(),
+        newState.getProperty (ParamIDs::irFilePathProperty).toString()
+    };
+
+    newState.removeProperty (ParamIDs::irContentHashProperty, nullptr);
+    newState.removeProperty (ParamIDs::irDisplayNameProperty, nullptr);
+    newState.removeProperty (ParamIDs::irFilePathProperty, nullptr);
+
+    apvts.replaceState (newState);
+
+    // After replaceState(), which brings the IR library folder with it. State
+    // saved before #131 has no reference and leaves the slot alone.
+    if (hasIrReference)
+        restoreIrFromState (irReference);
+}
+
+void CryptaAudioProcessor::writeIrStateProperties (juce::ValueTree& state) const
+{
+    const auto reference = currentIrContentHash.isNotEmpty()
+                               ? IrStateReference { currentIrContentHash, currentIrDisplayName, currentIrFilePath }
+                               : unresolvedStateIr;
+
+    // A raw buffer from loadImpulseResponse() has no file to refer to; say
+    // nothing rather than claim the slot is empty.
+    if (reference.contentHash.isEmpty() && loadedIrBuffer.getNumSamples() > 0)
+        return;
+
+    state.setProperty (ParamIDs::irContentHashProperty, reference.contentHash, nullptr);
+
+    if (reference.contentHash.isNotEmpty())
+    {
+        state.setProperty (ParamIDs::irDisplayNameProperty, reference.displayName, nullptr);
+        state.setProperty (ParamIDs::irFilePathProperty, reference.filePath, nullptr);
+    }
+}
+
+void CryptaAudioProcessor::restoreIrFromState (const IrStateReference& reference)
+{
+    const auto previousNotice = presetIrNotice;
+    presetIrNotice.clear();
+
+    const auto restored = [this, &reference]
+    {
+        if (reference.contentHash.isEmpty())
+        {
+            clearImpulseResponse();
+            return true;
+        }
+
+        const auto resolved = resolveIrReference (reference.contentHash);
+
+        if (resolved.source == IrReferenceSource::alreadyLoaded)
+            return true;
+
+        if ((resolved.source == IrReferenceSource::library || resolved.source == IrReferenceSource::bundled)
+            && loadImpulseResponseFromFile (resolved.file))
+            return true;
+
+        // A file outside the library: accept it only if the bytes still match.
+        if (! juce::File::isAbsolutePath (reference.filePath))
+            return false;
+
+        const juce::File file (reference.filePath);
+
+        return file.existsAsFile()
+               && juce::SHA256 (file).toHexString().equalsIgnoreCase (reference.contentHash)
+               && loadImpulseResponseFromFile (file);
+    }();
+
+    if (! restored)
+    {
+        // Another project's cabinet must not stand in for this one. The
+        // reference is kept so that saving again does not lose it.
+        clearImpulseResponse();
+        unresolvedStateIr = reference;
+        presetIrNotice = "The impulse response \"" + reference.displayName
+                         + "\" saved with this session was not found.";
+    }
+
+    if (onPresetIrNotice != nullptr && presetIrNotice != previousNotice)
+        onPresetIrNotice (presetIrNotice);
 }
 
 //==============================================================================
@@ -1571,6 +1658,7 @@ void CryptaAudioProcessor::clearImpulseResponse()
     currentIrContentHash.clear();
     currentIrDisplayName.clear();
     currentIrFilePath.clear();
+    unresolvedStateIr = {};
 }
 
 void CryptaAudioProcessor::applyLoadedImpulseResponse (juce::AudioBuffer<float> irBuffer,
@@ -1588,6 +1676,7 @@ void CryptaAudioProcessor::applyLoadedImpulseResponse (juce::AudioBuffer<float> 
     currentIrContentHash = contentHash;
     currentIrDisplayName = displayName;
     currentIrFilePath = filePath;
+    unresolvedStateIr = {};
 }
 
 //==============================================================================
