@@ -1623,7 +1623,9 @@ bool CryptaAudioProcessor::loadImpulseResponseFromFile (const juce::File& file)
 {
     juce::MemoryBlock fileBytes;
 
-    if (! file.existsAsFile() || ! file.loadFileAsData (fileBytes) || fileBytes.isEmpty())
+    if (! file.existsAsFile()
+        || file.getSize() > cryp::FactoryIRLibrary::maximumImpulseResponseFileBytes
+        || ! file.loadFileAsData (fileBytes) || fileBytes.isEmpty())
         return false;
 
     juce::AudioBuffer<float> irBuffer;
