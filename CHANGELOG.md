@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **AU parameter order is pinned** (#132, CRYPTA-07). A test now fixes every parameter's ID and version
+  hint, so parameters added after v0.4.1 must carry a higher hint (402 for v0.4.2, 500 for v0.5.0)
+  and cannot move the AU index of shipped ones. No parameter changed. Sound: unchanged.
 - **NaN, Inf or overflowing input no longer silences the plugin until the next transport reset.**
   Non-finite input samples are replaced by 0; a non-finite output block is cleared and every
   stage reset. *Sound-changing at non-neutral settings:* no, finite audio is untouched.
