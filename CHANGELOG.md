@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Sound-changing: a new instance has a new Default voicing** (tight modern clank). Output now
+  matches bypass loudness on the bass DI fixture (it was about 4.6 dB RMS louder, modelled), the
+  low-band compressor does about 3-6 dB of gain reduction (-26 dB, 4:1, 10 / 120 ms, +3 dB
+  makeup), High Drive is 60 % with High Level at -12 dB, Low Level is +3 dB, a -9 dB EQ cut at
+  400 Hz scoops the low mids, and the gate is on at -55 dB. Saved sessions and user presets
+  (including a user "Default") are unaffected: parameter defaults are unchanged and the Default
+  only moves controls that every released version stores. Mid Drive stays at 30 % for that
+  reason, and the cabinet stays off. "Throat" remains the mid-forward growl preset.
+
 ### Security
 
 - **JUCE bumped from 8.0.14 to 8.0.18-security.** The four upstream releases since 8.0.14 are

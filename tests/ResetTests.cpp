@@ -19,6 +19,7 @@ TEST_CASE ("reset(): clears DSP stage state so silence right after a loud signal
     constexpr int blockSize = 512;
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (sampleRate, blockSize);
 
     juce::MidiBuffer midi;

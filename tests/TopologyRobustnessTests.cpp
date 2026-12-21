@@ -49,6 +49,7 @@ TEST_CASE ("Topology robustness: extreme splitLowHz/splitHighHz combinations (in
     for (const auto& combo : combos)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.prepareToPlay (testSampleRate, testBlockSize);
 
         setParam (processor, ParamIDs::splitLowHz, combo.splitLowHz);
@@ -92,6 +93,7 @@ TEST_CASE ("Topology robustness: extreme midDrive/highTightHz sweep at extreme s
         for (const auto highTightHz : highTightHzValues)
         {
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.prepareToPlay (testSampleRate, testBlockSize);
 
             setParam (processor, ParamIDs::splitLowHz, 400.0f);  // range ceiling

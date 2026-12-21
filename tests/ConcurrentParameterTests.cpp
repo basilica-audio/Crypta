@@ -127,6 +127,7 @@ TEST_CASE ("Parameters written from two threads while processing never produce n
     constexpr int numBlocks = 500;
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, sampleRate, blockSize);
     processor.prepareToPlay (sampleRate, blockSize);
 
@@ -243,6 +244,7 @@ TEST_CASE ("Parameters written from another thread while processing never move t
     constexpr int numBlocks = 400;
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, sampleRate, blockSize);
     processor.prepareToPlay (sampleRate, blockSize);
 
@@ -340,6 +342,7 @@ TEST_CASE ("APVTS state round-trips exactly while parameters are written from an
     constexpr int blockSize = 64;
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, sampleRate, blockSize);
     processor.prepareToPlay (sampleRate, blockSize);
 

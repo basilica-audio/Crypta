@@ -67,6 +67,7 @@ namespace
         CHECK (processor.getTailLengthSeconds() == Catch::Approx (0.1).margin (1.0e-6));
 
         CryptaAudioProcessor passthrough;
+        TestHelpers::restorePreviousStartupState (passthrough);
         isolateIrStage (passthrough);
         passthrough.prepareToPlay (sampleRate, blockSize);
 
@@ -81,6 +82,7 @@ namespace
 TEST_CASE ("IR slot: a loaded IR survives a re-prepare at a new rate and block size", "[ir][processor]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     isolateIrStage (processor);
     processor.prepareToPlay (48000.0, 512);
     processor.loadImpulseResponse (makeDecayingIr(), 48000.0);
@@ -93,6 +95,7 @@ TEST_CASE ("IR slot: a loaded IR survives a re-prepare at a new rate and block s
 TEST_CASE ("IR slot: an IR loaded before the first prepareToPlay survives it", "[ir][processor]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     isolateIrStage (processor);
     processor.loadImpulseResponse (makeDecayingIr(), 48000.0);
 

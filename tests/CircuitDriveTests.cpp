@@ -159,9 +159,11 @@ TEST_CASE ("T3: Razor's clipped-path pre-emphasis sits at 330 Hz", "[circuit][vo
         // low mids and very nearly cancels the pre-emphasis tilt - which is
         // the voicing working as designed, not the pre-emphasis failing.
         CryptaAudioProcessor driven;
+        TestHelpers::restorePreviousStartupState (driven);
         configureHighBandOnly (driven, 2, 100.0f);
 
         CryptaAudioProcessor clean;
+        TestHelpers::restorePreviousStartupState (clean);
         configureHighBandOnly (clean, 2, 0.0f);
 
         const auto driveGainAt = [&driven, &clean] (double frequencyHz)
@@ -195,9 +197,11 @@ TEST_CASE ("T3: the drive-tracked lowpass opens up with drive and is transparent
     const auto trackedRolloffDb = [] (float drivePercent, double frequencyHz)
     {
         CryptaAudioProcessor driven;
+        TestHelpers::restorePreviousStartupState (driven);
         configureHighBandOnly (driven, 0, drivePercent); // Gnaw
 
         CryptaAudioProcessor open;
+        TestHelpers::restorePreviousStartupState (open);
         configureHighBandOnly (open, 0, 0.0f);
 
         // Referenced to 1 kHz, which is far below the pole at every setting,
@@ -315,6 +319,7 @@ TEST_CASE ("T4: High Bias trades symmetry for even harmonics without leaving DC 
     const auto measure = [] (int voicingIndex, float biasPercent)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         configureHighBandOnly (processor, voicingIndex, 60.0f);
         TestHelpers::setParameter (processor, ParamIDs::highBias, biasPercent);
 
@@ -406,6 +411,7 @@ TEST_CASE ("T5: Wool's dynamic bias makes the clipper sag after a loud passage",
     const auto probeLevelDb = [] (bool withBurst, int gapSamples, int voicingIndex = 1)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         configureHighBandOnly (processor, voicingIndex, 100.0f);
 
         const int totalSamples = burstSamples + gapSamples + probeSamples;
@@ -500,6 +506,7 @@ TEST_CASE ("T6: Circuit and Classic agree at drive 0", "[circuit][transparency]"
     const auto responseFor = [] (int engineIndex)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, circuitSampleRate, 512);
         processor.prepareToPlay (circuitSampleRate, 512);
 
@@ -573,6 +580,7 @@ TEST_CASE ("T6: the Circuit Mid band is an exact passthrough at drive 0", "[circ
     const auto renderMidOnly = [] (int engineIndex)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, circuitSampleRate, 512);
         processor.prepareToPlay (circuitSampleRate, 512);
 
@@ -620,6 +628,7 @@ TEST_CASE ("T18: switching drive engines under load stays bounded and finite", "
     // Both engines run for the 64-sample crossfade, so the switch must neither
     // step nor blow up.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (1, 1, circuitSampleRate, 512);
     processor.prepareToPlay (circuitSampleRate, 512);
 
@@ -650,6 +659,7 @@ TEST_CASE ("T18: switching drive engines under load stays bounded and finite", "
     const auto render = [&] (bool switchEngines, int fixedEngineIndex)
     {
         CryptaAudioProcessor local;
+        TestHelpers::restorePreviousStartupState (local);
         local.setPlayConfigDetails (1, 1, circuitSampleRate, blockSize);
         local.prepareToPlay (circuitSampleRate, blockSize);
 
@@ -729,6 +739,7 @@ TEST_CASE ("T19: the Circuit engine renders consistently across sample rates", "
     const auto bandEnergyDb = [] (double sampleRate)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         configureHighBandOnly (processor, 0, 80.0f, sampleRate);
 
         const auto numSamples = static_cast<int> (sampleRate * 0.5);

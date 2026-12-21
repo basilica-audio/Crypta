@@ -35,6 +35,7 @@ TEST_CASE ("Latency: high-band oversampling reports positive latency, independen
         for (const auto blockSize : blockSizes)
         {
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.prepareToPlay (sampleRate, blockSize);
 
             const auto latency = processor.getLatencySamples();
@@ -54,6 +55,7 @@ TEST_CASE ("Latency: high-band oversampling reports positive latency, independen
 TEST_CASE ("Latency: re-preparing the processor recomputes latency deterministically", "[latency][dsp]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     const auto latency48k = processor.getLatencySamples();
     CHECK (latency48k > 0);
@@ -99,6 +101,7 @@ TEST_CASE ("Latency: band-split-then-sum preserves magnitude flatness through th
     for (const auto probeFrequencyHz : probeFrequenciesHz)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.prepareToPlay (testSampleRate, testBlockSize);
 
         auto* highBlendParam = processor.apvts.getParameter (ParamIDs::highBlend);
@@ -159,6 +162,7 @@ TEST_CASE ("T14: reported latency is identical on both engines at every sample r
         const auto latencyFor = [sampleRate] (int engineIndex)
         {
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.setPlayConfigDetails (2, 2, sampleRate, 512);
             processor.prepareToPlay (sampleRate, 512);
             TestHelpers::setParameter (processor, ParamIDs::driveEngine, static_cast<float> (engineIndex));
@@ -187,6 +191,7 @@ TEST_CASE ("T14: a dirac arrives exactly at the reported latency, on both engine
         for (const auto engineIndex : { 0, 1 })
         {
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.setPlayConfigDetails (1, 1, sampleRate, 512);
             processor.prepareToPlay (sampleRate, 512);
 
@@ -266,6 +271,7 @@ TEST_CASE ("T14: the Circuit engine keeps the three-way sum flat at every sample
     for (const auto sampleRate : { 44100.0, 48000.0, 96000.0 })
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, sampleRate, 512);
         processor.prepareToPlay (sampleRate, 512);
 

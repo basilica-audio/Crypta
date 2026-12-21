@@ -66,7 +66,22 @@ Crypta ships with a preset system: a horizontal bar at the top of the plugin win
 - **macOS**: `~/Library/Audio/Presets/Basilica Audio/Crypta/`
 - **Windows**: `%APPDATA%\Basilica Audio\Crypta\Presets\`
 
-A fresh instance loads a user "Default" preset if you've saved one ("Set current as default" in the preset menu), otherwise the factory "Default" preset (matching the plain parameter defaults documented below).
+A fresh instance loads a user "Default" preset if you've saved one ("Set current as default" in the preset menu), otherwise the factory "Default" preset.
+
+The factory *Default* is voiced for a tight modern clank at bypass loudness. It moves these controls away from their own defaults (the Default columns below are what "reset" on a single control gives):
+
+| Control | Factory Default preset |
+|---|---|
+| Gate Enable / Threshold | on / −55 dB |
+| Low Comp Threshold / Ratio | −26 dB / 4:1 |
+| Low Comp Attack / Release / Makeup | 10 ms / 120 ms / +3 dB |
+| Low Level | +3 dB |
+| High Drive / High Level | 60 % / −12 dB |
+| EQ Enable | on |
+| EQ Peak 1 Frequency / Gain / Q | 400 Hz / −9 dB / 0.8 |
+| Output Gain | −4.06 dB |
+
+The cabinet stays off. For a thicker, mid-forward growl, load *Throat*.
 
 ## The interface
 
@@ -121,7 +136,7 @@ Unless noted otherwise, all continuous parameters are smoothed to avoid zipper n
 | Parameter | Range | Default | Unit | What it does |
 |---|---|---|---|---|
 | Input Gain | −24 … +24 | 0 | dB | Trims the signal before anything else in the chain. Use this to get a hot but not clipping signal into the gate/compressor/drive/voicing stages - all of their thresholds are calibrated assuming a reasonably "line level" input. |
-| Output Gain | −24 … +24 | 0 | dB | Final output trim, applied after everything else (including the safety clip). The control's own default is 0 dB, but a fresh instance starts on the factory *Default* preset, which sets −2.8 dB — the derived trim that keeps a −12 dBFS bass DI under full scale (every factory preset carries such a trim where it needs one). |
+| Output Gain | −24 … +24 | 0 | dB | Final output trim, applied after everything else (including the safety clip). The control's own default is 0 dB, but a fresh instance starts on the factory *Default* preset, which sets −4.06 dB to match bypass loudness on a −12 dBFS bass DI. |
 | Bypass | off/on | off | — | Forces a bit-exact passthrough of the input signal. Also exposed as the plugin's host-facing bypass parameter, so your DAW's own bypass button/automation lane works too. |
 | Safety Clip | off/on | off | — | A soft ceiling clip on the very last stage before the output trim. Off by default; turn it on as a safety net against accidental hard-clipped overs, not as a tone-shaping tool. As of v0.3.0 it is antialiased and is genuinely transparent below the ceiling — arming it no longer colours anything until something actually reaches the ceiling. |
 | Clip Ceiling | −12 … 0 | 0 | dBFS | Where the safety clip starts working. Only read while Safety Clip is on. 0 dBFS reproduces the v0.2.0 behaviour. |

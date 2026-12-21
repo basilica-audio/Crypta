@@ -115,6 +115,7 @@ namespace
                           bool sweeping)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, gestureSampleRate, gestureBlockSize);
         processor.prepareToPlay (gestureSampleRate, gestureBlockSize);
 
@@ -212,6 +213,7 @@ TEST_CASE ("Continuous sweep: a full-range gesture on any continuous parameter p
            "[robustness][automation][continuous-sweep]")
 {
     CryptaAudioProcessor probe;
+    TestHelpers::restorePreviousStartupState (probe);
     const auto entries = everyParameter (probe);
 
     // Mirrors the guard in tests/ParameterSweepTests.cpp: if this drops, a
@@ -290,6 +292,7 @@ TEST_CASE ("Continuous sweep: simultaneous gestures on the whole set stay finite
     // asserts the two things that remain decidable: finite, and bounded by the
     // loudest gain the parameter set can legitimately ask for.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, gestureSampleRate, gestureBlockSize);
     processor.prepareToPlay (gestureSampleRate, gestureBlockSize);
 

@@ -26,6 +26,7 @@ namespace
 TEST_CASE ("State: unusable data leaves the current settings alone", "[state][robustness]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     TestHelpers::setParameter (processor, ParamIDs::irEnabled, 1.0f);
 
     processor.setStateInformation (nullptr, 0);
@@ -42,6 +43,7 @@ TEST_CASE ("State: unusable data leaves the current settings alone", "[state][ro
 TEST_CASE ("State: a newer stateVersion still restores the parameters it shares", "[state][robustness]")
 {
     CryptaAudioProcessor source;
+    TestHelpers::restorePreviousStartupState (source);
     TestHelpers::setParameter (source, ParamIDs::irEnabled, 1.0f);
 
     juce::MemoryBlock saved;
@@ -53,6 +55,7 @@ TEST_CASE ("State: a newer stateVersion still restores the parameters it shares"
     const auto future = asState (*xml);
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setStateInformation (future.getData(), static_cast<int> (future.getSize()));
 
     CHECK (irEnabledValue (processor) == 1.0f);
@@ -67,6 +70,7 @@ TEST_CASE ("IR slot: odd channel layouts and an oversized block stay finite", "[
         INFO ("IR channels " << channels);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         TestHelpers::setParameter (processor, ParamIDs::irEnabled, 1.0f);
 
         juce::AudioBuffer<float> ir (channels, 256);

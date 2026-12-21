@@ -124,6 +124,7 @@ namespace
         reference.makeCopyOf (signal);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sampleRate, invarianceBlockSize);
         processor.prepareToPlay (sampleRate, invarianceBlockSize);
         configure (processor);
@@ -287,6 +288,7 @@ TEST_CASE ("Sample rate: the low-band compressor's ballistics are in millisecond
             const auto blockSize = 64;
 
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.setPlayConfigDetails (2, 2, rate, blockSize);
             processor.prepareToPlay (rate, blockSize);
 

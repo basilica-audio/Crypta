@@ -63,6 +63,7 @@ namespace
                             const std::function<void (CryptaAudioProcessor&)>& configure)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sampleRate, blockSize);
         processor.prepareToPlay (sampleRate, blockSize);
 

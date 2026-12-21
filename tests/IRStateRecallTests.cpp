@@ -84,6 +84,7 @@ TEST_CASE ("State: a bundled IR is restored with the session and renders identic
     ScopedDirectory scratch;
 
     CryptaAudioProcessor original;
+    TestHelpers::restorePreviousStartupState (original);
     isolate (original, scratch.dir);
     original.prepareToPlay (rate, blockSize);
     REQUIRE (original.loadFactoryImpulseResponse (0));
@@ -92,6 +93,7 @@ TEST_CASE ("State: a bundled IR is restored with the session and renders identic
     original.getStateInformation (state);
 
     CryptaAudioProcessor restored;
+    TestHelpers::restorePreviousStartupState (restored);
     restored.setBundledIrCacheDirectoryForTests (scratch.dir.getChildFile ("cache"));
     restored.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
 
@@ -104,10 +106,12 @@ TEST_CASE ("State: an empty IR slot is restored as empty", "[state][ir]")
     ScopedDirectory scratch;
 
     CryptaAudioProcessor empty;
+    TestHelpers::restorePreviousStartupState (empty);
     juce::MemoryBlock state;
     empty.getStateInformation (state);
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     isolate (processor, scratch.dir);
     REQUIRE (processor.loadFactoryImpulseResponse (0));
 
@@ -123,6 +127,7 @@ TEST_CASE ("State: a missing IR file is reported and its reference is not lost",
     const auto file = writeIrFile (scratch.dir);
 
     CryptaAudioProcessor original;
+    TestHelpers::restorePreviousStartupState (original);
     isolate (original, scratch.dir);
     REQUIRE (original.loadImpulseResponseFromFile (file));
     const auto hash = original.getCurrentIrContentHash();
@@ -132,6 +137,7 @@ TEST_CASE ("State: a missing IR file is reported and its reference is not lost",
     REQUIRE (file.deleteFile());
 
     CryptaAudioProcessor restored;
+    TestHelpers::restorePreviousStartupState (restored);
     restored.setBundledIrCacheDirectoryForTests (scratch.dir.getChildFile ("cache"));
     restored.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
 
@@ -144,6 +150,7 @@ TEST_CASE ("State: a missing IR file is reported and its reference is not lost",
     writeIrFile (scratch.dir);
 
     CryptaAudioProcessor later;
+    TestHelpers::restorePreviousStartupState (later);
     later.setBundledIrCacheDirectoryForTests (scratch.dir.getChildFile ("cache"));
     later.setStateInformation (resaved.getData(), static_cast<int> (resaved.getSize()));
 

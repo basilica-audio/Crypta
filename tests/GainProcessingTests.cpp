@@ -65,6 +65,7 @@ namespace
 TEST_CASE ("Gain math: +6dB input gain doubles the RMS level", "[gain][dsp]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
     neutralizeDynamicsAndVoicing (processor);
@@ -107,6 +108,7 @@ TEST_CASE ("Passthrough level test: default parameters leave the signal level un
     // sample-for-sample equality; the flat-sum property itself is asserted
     // rigorously, across many probe frequencies, in CrossoverTests.cpp.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (processor);
 
@@ -142,6 +144,7 @@ TEST_CASE ("Bypass parameter forces a settled, latency-compensated passthrough",
     // click-and-phase-jump behaviour issue #87 reports, and pinning it here
     // is what made a real fix look like a regression to this test.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
     auto* inputGainParam = processor.apvts.getParameter (ParamIDs::inputGain);

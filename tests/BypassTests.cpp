@@ -47,6 +47,7 @@ namespace
     juce::AudioBuffer<float> renderBypassToggle (bool startBypassed, bool bypassOnAtToggle, int toggleAtBlock)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, testSampleRate, testBlockSize);
         processor.prepareToPlay (testSampleRate, testBlockSize);
 
@@ -122,6 +123,7 @@ TEST_CASE ("Bypass: disengaging mid-render does not step further than either ste
 TEST_CASE ("Bypass: reported latency does not change when bypass is engaged", "[bypass][latency][dsp]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
     const auto latencyBeforeBypass = processor.getLatencySamples();
@@ -143,6 +145,7 @@ TEST_CASE ("Bypass: a dirac arrives exactly at the reported latency while bypass
     // pulls its output early relative to every other (non-bypassed) track,
     // and a null test against a dry copy does not null.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (1, 1, testSampleRate, testBlockSize);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
@@ -193,6 +196,7 @@ TEST_CASE ("Bypass: settled bypass nulls against a dry copy delayed by the repor
     // track shifted by getLatencySamples() - not against an unshifted one,
     // and not fail to null at all.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (1, 1, testSampleRate, testBlockSize);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
@@ -271,6 +275,7 @@ TEST_CASE ("Bypass: the wet chain keeps running while bypassed, so its state nev
     const auto renderWithMidBypass = [] (bool engageBypass)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, testSampleRate, testBlockSize);
         processor.prepareToPlay (testSampleRate, testBlockSize);
 

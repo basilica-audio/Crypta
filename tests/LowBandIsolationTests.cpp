@@ -63,10 +63,12 @@ TEST_CASE ("Low band isolation: the Low band's own output is bit-exact identical
     juce::AudioBuffer<float> lowBandWithIrOn (2, testBlockSize);
 
     CryptaAudioProcessor processorIrOff;
+    TestHelpers::restorePreviousStartupState (processorIrOff);
     processorIrOff.prepareToPlay (testSampleRate, testBlockSize);
     processorIrOff.setLowBandIsolationCaptureForTests (&lowBandWithIrOff);
 
     CryptaAudioProcessor processorIrOn;
+    TestHelpers::restorePreviousStartupState (processorIrOn);
     processorIrOn.prepareToPlay (testSampleRate, testBlockSize);
     processorIrOn.setLowBandIsolationCaptureForTests (&lowBandWithIrOn);
 
@@ -116,6 +118,7 @@ TEST_CASE ("Low band isolation: the Low band's own output is unaffected by which
     juce::AudioBuffer<float> lowBandWithIr (2, testBlockSize);
 
     CryptaAudioProcessor processorNoIr;
+    TestHelpers::restorePreviousStartupState (processorNoIr);
     processorNoIr.prepareToPlay (testSampleRate, testBlockSize);
     processorNoIr.setLowBandIsolationCaptureForTests (&lowBandNoIr);
 
@@ -124,6 +127,7 @@ TEST_CASE ("Low band isolation: the Low band's own output is unaffected by which
     irEnabledNoIrParam->setValueNotifyingHost (1.0f); // enabled, but no real IR ever loaded (identity passthrough)
 
     CryptaAudioProcessor processorWithIr;
+    TestHelpers::restorePreviousStartupState (processorWithIr);
     processorWithIr.prepareToPlay (testSampleRate, testBlockSize);
     processorWithIr.setLowBandIsolationCaptureForTests (&lowBandWithIr);
 

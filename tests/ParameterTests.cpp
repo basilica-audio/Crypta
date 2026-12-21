@@ -316,11 +316,9 @@ TEST_CASE ("Processor instantiates with the expected parameters", "[processor][p
         // The layout default stays 0 dB - it is what "reset to default" on the
         // control gives - and the startup state is the preset's.
         //
-        // -3.26 dB, not the original -2.8: the trim was re-derived against the
-        // broader-band suite reference programme (tests/PresetHeadroomTests.cpp),
-        // on which Default measured +0.16 dBFS where the bass DI put it at
-        // -0.31. A fresh instance is 0.46 dB quieter than it was, on purpose.
-        CHECK (*apvts.getRawParameterValue (ParamIDs::outputGain) == Catch::Approx (-3.26f).margin (1e-4));
+        // -4.06 dB: derived so that the voiced Default sits at bypass loudness
+        // on the bass DI fixture (tests/DefaultVoicingTests.cpp).
+        CHECK (*apvts.getRawParameterValue (ParamIDs::outputGain) == Catch::Approx (-4.06f).margin (1e-2));
         CHECK (*apvts.getRawParameterValue (ParamIDs::bypass) == Catch::Approx (0.0f).margin (1e-4));
     }
 

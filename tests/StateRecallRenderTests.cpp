@@ -106,6 +106,7 @@ namespace
     juce::AudioBuffer<float> renderDirect (const Configure& configure, juce::MemoryBlock& savedState)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, recallSampleRate, recallBlockSize);
         processor.prepareToPlay (recallSampleRate, recallBlockSize);
 
@@ -123,6 +124,7 @@ namespace
     juce::AudioBuffer<float> renderReopened (const juce::MemoryBlock& savedState)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, recallSampleRate, recallBlockSize);
         processor.prepareToPlay (recallSampleRate, recallBlockSize);
 
@@ -217,6 +219,7 @@ TEST_CASE ("State recall: every parameter at both edges restores to a bit-identi
     // failure names the parameter that did not come back rather than pointing
     // at a soup of fifty simultaneous changes.
     CryptaAudioProcessor probe;
+    TestHelpers::restorePreviousStartupState (probe);
 
     std::vector<juce::String> ids;
 
@@ -283,6 +286,7 @@ TEST_CASE ("State recall: the saved normalised value is the value that comes bac
     // does not. This is where a formatting-precision regression would surface,
     // separately from a DSP-state one, so a failure above can be attributed.
     CryptaAudioProcessor source;
+    TestHelpers::restorePreviousStartupState (source);
 
     std::mt19937 generator (0xBADC0DEu);
     std::uniform_real_distribution<float> distribution (0.0f, 1.0f);
@@ -312,6 +316,7 @@ TEST_CASE ("State recall: the saved normalised value is the value that comes bac
     source.getStateInformation (savedState);
 
     CryptaAudioProcessor destination;
+    TestHelpers::restorePreviousStartupState (destination);
     destination.setStateInformation (savedState.getData(), static_cast<int> (savedState.getSize()));
 
     for (const auto& [id, value] : written)
@@ -371,6 +376,7 @@ TEST_CASE ("State recall: a mid-session restore lands on the right destination, 
                                  float& outMaxStep)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, recallSampleRate, recallBlockSize);
         processor.prepareToPlay (recallSampleRate, recallBlockSize);
 
@@ -462,6 +468,7 @@ TEST_CASE ("State recall: a mid-session restore lands on the right destination, 
         juce::MemoryBlock savedState;
         {
             CryptaAudioProcessor source;
+            TestHelpers::restorePreviousStartupState (source);
             source.setPlayConfigDetails (2, 2, recallSampleRate, recallBlockSize);
             source.prepareToPlay (recallSampleRate, recallBlockSize);
             configure (source);

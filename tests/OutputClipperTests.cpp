@@ -263,6 +263,7 @@ TEST_CASE ("T13: turning the clip off is a bit-exact bypass", "[clipper]")
     // The off state must cost nothing and change nothing - it is skipped
     // entirely rather than run at a transparent setting.
     CryptaAudioProcessor clipped;
+    TestHelpers::restorePreviousStartupState (clipped);
     configureClipTest (clipped, false, 0.0f);
 
     juce::AudioBuffer<float> buffer (1, 4096);
@@ -274,6 +275,7 @@ TEST_CASE ("T13: turning the clip off is a bit-exact bypass", "[clipper]")
     TestHelpers::renderThrough (clipped, buffer);
 
     CryptaAudioProcessor untouched;
+    TestHelpers::restorePreviousStartupState (untouched);
     configureClipTest (untouched, false, -12.0f); // a different ceiling, which must be unread
     TestHelpers::renderThrough (untouched, reference);
 
@@ -288,6 +290,7 @@ TEST_CASE ("T13: the Clip Ceiling parameter reaches the audio", "[clipper]")
     const auto peakFor = [] (float ceilingDb)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         configureClipTest (processor, true, ceilingDb);
         TestHelpers::setParameter (processor, ParamIDs::inputGain, 18.0f);
 

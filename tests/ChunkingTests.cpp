@@ -51,10 +51,12 @@ namespace
 TEST_CASE ("processBlock(): a host block larger than prepareToPlay's samplesPerBlock chunks identically to feeding the same signal in properly-sized sub-blocks", "[processblock][chunking]")
 {
     CryptaAudioProcessor chunkedProcessor;
+    TestHelpers::restorePreviousStartupState (chunkedProcessor);
     chunkedProcessor.prepareToPlay (testSampleRate, preparedBlockSize);
     enableEveryStage (chunkedProcessor);
 
     CryptaAudioProcessor referenceProcessor;
+    TestHelpers::restorePreviousStartupState (referenceProcessor);
     referenceProcessor.prepareToPlay (testSampleRate, preparedBlockSize);
     enableEveryStage (referenceProcessor);
 
