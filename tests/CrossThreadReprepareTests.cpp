@@ -153,6 +153,7 @@ namespace
 TEST_CASE ("Concurrent prepareToPlay and loadImpulseResponse survive a 44.1/96/192k reprepare", "[processor][threading][irloader]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
 
     std::atomic<bool> sawNonFiniteOutput { false };
@@ -241,6 +242,7 @@ TEST_CASE ("Concurrent prepareToPlay and loadImpulseResponse do not deadlock acr
     // the audio-thread-safe methods - this test exists to keep it that
     // way).
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 64);
 
     std::atomic<int> irLoadsCompleted { 0 };

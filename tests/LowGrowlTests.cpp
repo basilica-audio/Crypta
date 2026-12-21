@@ -414,6 +414,7 @@ TEST_CASE ("Graaawl: the stage is latency-free, and the plugin's reported latenc
     // the low band from the Mid+High branch, because there is nothing to
     // compensate.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, growlSampleRate, 512);
     processor.prepareToPlay (growlSampleRate, 512);
 
@@ -433,6 +434,7 @@ TEST_CASE ("Graaawl: the low band is bit-identical after a toggle round-trip thr
     const auto renderLowBand = [] (bool enableGrowlForTheMiddleSection)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, growlSampleRate, growlBlockSize);
         processor.prepareToPlay (growlSampleRate, growlBlockSize);
 
@@ -472,6 +474,7 @@ TEST_CASE ("Graaawl: the low band is bit-identical after a toggle round-trip thr
 TEST_CASE ("Graaawl: state round-trips", "[growl][state]")
 {
     CryptaAudioProcessor source;
+    TestHelpers::restorePreviousStartupState (source);
     TestHelpers::setParameter (source, ParamIDs::lowGrowl, 1.0f);
     TestHelpers::setParameter (source, ParamIDs::lowGrowlAmount, 42.0f);
     TestHelpers::setParameter (source, ParamIDs::lowGrowlTone, 73.0f);
@@ -480,6 +483,7 @@ TEST_CASE ("Graaawl: state round-trips", "[growl][state]")
     source.getStateInformation (state);
 
     CryptaAudioProcessor destination;
+    TestHelpers::restorePreviousStartupState (destination);
     destination.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
 
     CHECK (destination.apvts.getRawParameterValue (ParamIDs::lowGrowl)->load() >= 0.5f);
@@ -490,6 +494,7 @@ TEST_CASE ("Graaawl: state round-trips", "[growl][state]")
 TEST_CASE ("Graaawl: processBlock() allocates nothing with the growl running", "[growl][robustness][realtime]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, growlSampleRate, 512);
     processor.prepareToPlay (growlSampleRate, 512);
 

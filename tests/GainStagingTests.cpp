@@ -96,6 +96,7 @@ namespace
 TEST_CASE ("Gain staging: lowLevel attenuates the low band only", "[gain-staging][dsp]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (processor);
 
@@ -105,6 +106,7 @@ TEST_CASE ("Gain staging: lowLevel attenuates the low band only", "[gain-staging
     const auto referenceLowLevelDb = measureSettledLevelDb (processor, lowProbeFrequencyHz);
 
     CryptaAudioProcessor attenuatedProcessor;
+    TestHelpers::restorePreviousStartupState (attenuatedProcessor);
     attenuatedProcessor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (attenuatedProcessor);
     auto* attenuatedLowLevelParam = attenuatedProcessor.apvts.getParameter (ParamIDs::lowLevel);
@@ -115,6 +117,7 @@ TEST_CASE ("Gain staging: lowLevel attenuates the low band only", "[gain-staging
     const auto attenuatedHighLevelDb = measureSettledLevelDb (attenuatedProcessor, highProbeFrequencyHz);
 
     CryptaAudioProcessor referenceProcessor;
+    TestHelpers::restorePreviousStartupState (referenceProcessor);
     referenceProcessor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (referenceProcessor);
     const auto referenceHighLevelDb = measureSettledLevelDb (referenceProcessor, highProbeFrequencyHz);
@@ -129,16 +132,19 @@ TEST_CASE ("Gain staging: lowLevel attenuates the low band only", "[gain-staging
 TEST_CASE ("Gain staging: highLevel attenuates the high band only", "[gain-staging][dsp]")
 {
     CryptaAudioProcessor referenceProcessor;
+    TestHelpers::restorePreviousStartupState (referenceProcessor);
     referenceProcessor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (referenceProcessor);
     const auto referenceLowLevelDb = measureSettledLevelDb (referenceProcessor, lowProbeFrequencyHz);
 
     CryptaAudioProcessor referenceProcessor2;
+    TestHelpers::restorePreviousStartupState (referenceProcessor2);
     referenceProcessor2.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (referenceProcessor2);
     const auto referenceHighLevelDb = measureSettledLevelDb (referenceProcessor2, highProbeFrequencyHz);
 
     CryptaAudioProcessor attenuatedProcessor;
+    TestHelpers::restorePreviousStartupState (attenuatedProcessor);
     attenuatedProcessor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (attenuatedProcessor);
     auto* attenuatedHighLevelParam = attenuatedProcessor.apvts.getParameter (ParamIDs::highLevel);
@@ -162,6 +168,7 @@ TEST_CASE ("Gain staging: outputClip only engages when explicitly enabled, and c
     constexpr float loudInputGainDb = 24.0f;
 
     CryptaAudioProcessor unclippedProcessor;
+    TestHelpers::restorePreviousStartupState (unclippedProcessor);
     unclippedProcessor.prepareToPlay (testSampleRate, testBlockSize);
     auto* unclippedInputGainParam = unclippedProcessor.apvts.getParameter (ParamIDs::inputGain);
     REQUIRE (unclippedInputGainParam != nullptr);
@@ -181,6 +188,7 @@ TEST_CASE ("Gain staging: outputClip only engages when explicitly enabled, and c
     REQUIRE (unclippedBuffer.getMagnitude (0, unclippedBuffer.getNumSamples()) > 1.0f);
 
     CryptaAudioProcessor clippedProcessor;
+    TestHelpers::restorePreviousStartupState (clippedProcessor);
     clippedProcessor.prepareToPlay (testSampleRate, testBlockSize);
     auto* clippedInputGainParam = clippedProcessor.apvts.getParameter (ParamIDs::inputGain);
     auto* outputClipParam = clippedProcessor.apvts.getParameter (ParamIDs::outputClip);
@@ -204,6 +212,7 @@ TEST_CASE ("Gain staging: outputClip only engages when explicitly enabled, and c
 TEST_CASE ("Gain staging: 0 dB band level defaults are transparent", "[gain-staging][dsp]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (testSampleRate, testBlockSize);
     neutralizeDynamicsAndVoicing (processor);
 

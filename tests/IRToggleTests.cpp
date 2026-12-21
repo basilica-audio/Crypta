@@ -14,6 +14,7 @@ TEST_CASE ("IR stage: re-enabling does not replay audio from before it was disab
     constexpr int blockSize = 512;
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     TestHelpers::setParameter (processor, ParamIDs::irEnabled, 1.0f);
     TestHelpers::setParameter (processor, ParamIDs::irMix, 100.0f);
     TestHelpers::setParameter (processor, ParamIDs::gateEnabled, 0.0f);

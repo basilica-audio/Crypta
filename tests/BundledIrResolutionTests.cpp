@@ -366,6 +366,7 @@ TEST_CASE ("Bundled IR resolution: the cache folder is not the library folder an
 
     // Neither is it a search root: the cache answers explicit digests only.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
 
     for (const auto& root : processor.getIrSearchRoots())
         CHECK (root != cache);
@@ -428,6 +429,7 @@ TEST_CASE ("Bundled IR resolution: every bundled cabinet resolves to its own byt
     ScopedTestDirectory emptyLibrary ("all-cabs-library");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     useFolders (processor, emptyLibrary.dir, cache.dir);
 
     int cabinets = 0;
@@ -463,6 +465,7 @@ TEST_CASE ("Bundled IR resolution: every lookup has exactly one defined outcome"
     ScopedTestDirectory library ("total-library");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     useFolders (processor, library.dir, cache.dir);
 
     const auto bundledDigest = digestOf ("modelled_8x10_cone.wav");
@@ -586,6 +589,7 @@ TEST_CASE ("Bundled IR resolution: a cache folder that cannot be written degrade
     REQUIRE (blocker.replaceWithText ("not a directory"));
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, emptyLibrary.dir, blocker.getChildFile ("cache"));
 
@@ -628,6 +632,7 @@ TEST_CASE ("Bundled IR resolution: a miss performs no audio operation at all",
     constexpr int blockSize = 512;
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (sampleRate, blockSize);
     useFolders (processor, library.dir, cache.dir);
 
@@ -723,6 +728,7 @@ TEST_CASE ("Bundled IR resolution: a miss on a slot that holds nothing leaves it
     ScopedTestDirectory library ("miss-default-library");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 256);
     useFolders (processor, library.dir, cache.dir);
 
@@ -756,6 +762,7 @@ TEST_CASE ("Bundled IR resolution: a factory preset resolves with no library ins
     ScopedTestDirectory emptyLibrary ("factory-library");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, emptyLibrary.dir, cache.dir);
 
@@ -800,6 +807,7 @@ TEST_CASE ("Bundled IR resolution: a factory-slot load by index records the same
     ScopedTestDirectory presetDir ("index-presets");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     REQUIRE (processor.loadFactoryImpulseResponse (0));
 
@@ -846,6 +854,7 @@ TEST_CASE ("Bundled IR resolution: the installed library wins over the embedded 
     REQUIRE (install.succeeded());
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, library.dir, cache.dir);
 
@@ -889,6 +898,7 @@ TEST_CASE ("Bundled IR resolution: both sources put sample-identical audio into 
                                  double& rateOut)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.prepareToPlay (48000.0, 512);
         useFolders (processor, library, cache);
 
@@ -945,6 +955,7 @@ TEST_CASE ("Bundled IR resolution: a bundled cabinet cannot be shadowed by name"
     REQUIRE (writeWavFile (impostor, impostorIr, 48000.0));
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, library.dir, cache.dir);
 
@@ -977,6 +988,7 @@ TEST_CASE ("Bundled IR resolution: a user's own copy of a bundled cabinet is use
     const auto renamed = copyAssetInto (library.dir, hornAsset, "My Favourite Cab.wav");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, library.dir, cache.dir);
 
@@ -1014,6 +1026,7 @@ TEST_CASE ("Bundled IR resolution: a retuned cabinet still misses loudly",
                   + (retunedDigest.getLastCharacter() == '0' ? "1" : "0");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, library.dir, cache.dir);
 
@@ -1046,6 +1059,7 @@ TEST_CASE ("Bundled IR resolution: the notice reaches a listener and clears agai
     ScopedTestDirectory library ("notice-library");
 
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
     useFolders (processor, library.dir, cache.dir);
 

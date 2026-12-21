@@ -95,6 +95,7 @@ namespace
                         int applyAtBlock = -1)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sweepSampleRate, sweepBlockSize);
         processor.prepareToPlay (sweepSampleRate, sweepBlockSize);
 
@@ -195,6 +196,7 @@ TEST_CASE ("Parameter sweep: every parameter at both extremes renders finite and
            "[robustness][automation][sweep]")
 {
     CryptaAudioProcessor probe;
+    TestHelpers::restorePreviousStartupState (probe);
     const auto parameters = everyParameter (probe);
 
     // If this ever drops, a parameter stopped being a RangedAudioParameter and
@@ -231,6 +233,7 @@ TEST_CASE ("Parameter sweep: moving any parameter to an extreme mid-render does 
     // sample-to-sample step is compared against what the two endpoints produce
     // on their own.
     CryptaAudioProcessor probe;
+    TestHelpers::restorePreviousStartupState (probe);
     const auto parameters = everyParameter (probe);
     REQUIRE (parameters.size() >= 50);
 

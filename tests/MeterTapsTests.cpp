@@ -26,6 +26,7 @@ TEST_CASE ("T17: the meter struct is lock-free", "[meters]")
 TEST_CASE ("T17: input and output peak taps match a known signal", "[meters]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (2, 2, meterSampleRate, 512);
     processor.prepareToPlay (meterSampleRate, 512);
 
@@ -74,6 +75,7 @@ TEST_CASE ("T17: input and output peak taps match a known signal", "[meters]")
 TEST_CASE ("T17: the gate GR tap tracks the gate's actual reduction", "[meters]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (1, 1, meterSampleRate, 512);
     processor.prepareToPlay (meterSampleRate, 512);
 
@@ -117,6 +119,7 @@ TEST_CASE ("T17: the low-band compressor GR tap tracks its reduction", "[meters]
     const auto reductionFor = [] (float thresholdDb)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, meterSampleRate, 512);
         processor.prepareToPlay (meterSampleRate, 512);
 
@@ -155,6 +158,7 @@ TEST_CASE ("T17: per-band level taps respond to their own band", "[meters]")
     const auto bandLevels = [] (double toneHz)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, meterSampleRate, 512);
         processor.prepareToPlay (meterSampleRate, 512);
 
@@ -209,6 +213,7 @@ TEST_CASE ("T17: meters are reset alongside the DSP", "[meters]")
     // A stale meter after a transport stop would show level that is no longer
     // there, so reset() has to clear them with everything else.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.setPlayConfigDetails (1, 1, meterSampleRate, 512);
     processor.prepareToPlay (meterSampleRate, 512);
     TestHelpers::setParameter (processor, ParamIDs::gateEnabled, 0.0f);
@@ -237,6 +242,7 @@ TEST_CASE ("Issue #12: getLowBandGainReductionDb() is the GUI-facing view of the
     const auto measure = [] (float detectorIndex, float thresholdDb)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, meterSampleRate, 512);
         processor.prepareToPlay (meterSampleRate, 512);
 

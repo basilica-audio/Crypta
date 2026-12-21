@@ -52,6 +52,7 @@ TEST_CASE ("Non-finite input is scrubbed and the plugin keeps playing without a 
         INFO ("poison " << poison);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         TestHelpers::setParameter (processor, ParamIDs::irEnabled, 1.0f);
         processor.prepareToPlay (rate, blockSize);
 
@@ -64,6 +65,7 @@ TEST_CASE ("Non-finite input is scrubbed and the plugin keeps playing without a 
 TEST_CASE ("processBlockBypassed delays the dry signal by the reported latency", "[bypass][latency]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (rate, blockSize);
 
     const auto latency = processor.getLatencySamples();

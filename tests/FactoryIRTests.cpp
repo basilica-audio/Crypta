@@ -87,6 +87,7 @@ TEST_CASE ("Factory IRs: the shipped table is the four generated bass cabinets",
     // it is populated - with these names, in this order - is what a GUI slot
     // list and every saved preset referencing a slot index depend on.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
 
     REQUIRE (processor.getNumFactoryImpulseResponses() == 4);
 
@@ -234,6 +235,7 @@ TEST_CASE ("Factory IRs: a decoded IR can be installed and then cleared back to 
     const auto renderThroughProcessor = [&] (bool loadIr, bool clearAfterwards)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, factoryIrSampleRate, factoryIrBlockSize);
         processor.prepareToPlay (factoryIrSampleRate, factoryIrBlockSize);
 
@@ -519,6 +521,7 @@ TEST_CASE ("Factory IRs: each bundled slot loads into the convolution engine and
     const auto renderSlot = [] (int slotIndex, bool clearAfterwards)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, factoryIrSampleRate, factoryIrBlockSize);
         processor.prepareToPlay (factoryIrSampleRate, factoryIrBlockSize);
 

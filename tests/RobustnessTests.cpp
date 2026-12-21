@@ -66,6 +66,7 @@ TEST_CASE ("The allocation guard itself detects an allocation", "[robustness][re
 TEST_CASE ("Denormal-range input produces no NaN/Inf output", "[robustness]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
 
     auto* inputGainParam = processor.apvts.getParameter (ParamIDs::inputGain);
@@ -100,6 +101,7 @@ TEST_CASE ("Denormal-range input produces no NaN/Inf output", "[robustness]")
 TEST_CASE ("Zero-sample buffer does not crash processBlock", "[robustness]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
 
     juce::AudioBuffer<float> buffer (2, 0);
@@ -113,6 +115,7 @@ TEST_CASE ("Zero-sample buffer does not crash processBlock", "[robustness]")
 TEST_CASE ("Zero-sample buffer does not crash when bypassed", "[robustness]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     processor.prepareToPlay (48000.0, 512);
 
     auto* bypassParam = processor.apvts.getParameter (ParamIDs::bypass);
@@ -172,6 +175,7 @@ TEST_CASE ("T16: processBlock never allocates, on either engine", "[robustness][
     for (const auto engineIndex : { 0, 1 })
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         prepareForRealtimeTest (processor, engineIndex);
 
         juce::AudioBuffer<float> buffer (2, rtBlockSize);
@@ -206,6 +210,7 @@ TEST_CASE ("T16: an oversized host block is chunked without allocating", "[robus
     // That path must be allocation-free too, or the defence would itself be
     // the failure.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     prepareForRealtimeTest (processor, 1);
 
     juce::AudioBuffer<float> oversized (2, rtBlockSize * 4);
@@ -234,6 +239,7 @@ TEST_CASE ("T16: switching engines mid-stream does not allocate", "[robustness][
     // allocate - a reset() that reallocated would be an easy mistake to make
     // and an impossible one to hear until a session glitched.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     prepareForRealtimeTest (processor, 1);
 
     juce::AudioBuffer<float> buffer (2, rtBlockSize);
@@ -283,6 +289,7 @@ TEST_CASE ("T16: toggling bypass mid-stream does not allocate", "[robustness][re
     // juce::dsp::AudioBlock is cheap, but a re-sized juce::AudioBuffer is
     // not, and this fix touches both).
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     prepareForRealtimeTest (processor, 1);
 
     juce::AudioBuffer<float> buffer (2, rtBlockSize);
@@ -330,6 +337,7 @@ TEST_CASE ("T16: a long silence after a loud burst does not inflate block time",
     // under load can stall during the silence AFTER it. ScopedNoDenormals is
     // in place; this is the assertion that it stays that way.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     prepareForRealtimeTest (processor, 1);
 
     juce::AudioBuffer<float> buffer (2, rtBlockSize);
@@ -405,6 +413,7 @@ TEST_CASE ("Denormals: nothing denormal survives a decay to silence, at any bloc
             INFO ("block size " << blockSize << ", drive engine " << engineIndex);
 
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.setPlayConfigDetails (2, 2, rtSampleRate, blockSize);
             processor.prepareToPlay (rtSampleRate, blockSize);
 
@@ -492,6 +501,7 @@ TEST_CASE ("T15: fast automation produces no zipper noise", "[robustness][automa
                             bool actuallySweep)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (1, 1, rtSampleRate, 64);
         processor.prepareToPlay (rtSampleRate, 64);
 

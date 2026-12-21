@@ -61,6 +61,7 @@ namespace
     double measureAliasToSignalDb (int driveEngineIndex, double toneHz, double sampleRate)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         configureForAliasSweep (processor, driveEngineIndex, sampleRate);
 
         const auto snapped = TestHelpers::snapToBin (toneHz, sampleRate, aliasFftSize);

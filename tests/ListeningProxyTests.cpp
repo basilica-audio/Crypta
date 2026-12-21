@@ -29,70 +29,10 @@
 // numbers.
 namespace
 {
+    using TestHelpers::makeBassDi;
+
     constexpr double listenSampleRate = 48000.0;
     constexpr int listenBlockSize = 64;
-
-    //==========================================================================
-    // A synthetic bass DI: four plucked notes on the E string, harmonic series
-    // with 1/n amplitudes, a pick transient, and a pluck envelope. Deterministic
-    // and repeatable, which a real DI recording could not be inside a test
-    // suite, and rich enough in the 40 Hz - 4 kHz band that every stage of the
-    // plugin has something to work on.
-    //
-    // Normalised to -12 dBFS peak: the level a bass DI is conventionally
-    // tracked at, leaving 12 dB of headroom, and therefore the level a factory
-    // preset's author would expect to see.
-    juce::AudioBuffer<float> makeBassDi (double sampleRate, double seconds = 2.0, float peakDbfs = -12.0f)
-    {
-        const auto numSamples = static_cast<int> (seconds * sampleRate);
-        juce::AudioBuffer<float> buffer (2, numSamples);
-        buffer.clear();
-
-        const double notes[] = { 41.203, 55.000, 73.416, 97.999 }; // E1, A1, D2, G2
-        const auto noteSamples = numSamples / 4;
-
-        for (int noteIndex = 0; noteIndex < 4; ++noteIndex)
-        {
-            const auto fundamental = notes[noteIndex];
-            const auto start = noteIndex * noteSamples;
-
-            for (int sample = 0; sample < noteSamples; ++sample)
-            {
-                const auto t = static_cast<double> (sample) / sampleRate;
-
-                // 3 ms pick attack, 900 ms decay - an ordinary fingerstyle note.
-                const auto envelope = (1.0 - std::exp (-t / 0.003)) * std::exp (-t / 0.9);
-
-                double value = 0.0;
-
-                for (int harmonic = 1; harmonic <= 12; ++harmonic)
-                {
-                    const auto frequency = fundamental * static_cast<double> (harmonic);
-
-                    if (frequency >= 0.45 * sampleRate)
-                        break;
-
-                    // 1/n harmonic roll-off, and the upper partials decay
-                    // faster than the fundamental, as a real string does.
-                    const auto harmonicDecay = std::exp (-t * static_cast<double> (harmonic) / 2.5);
-                    value += (1.0 / static_cast<double> (harmonic)) * harmonicDecay
-                              * std::sin (juce::MathConstants<double>::twoPi * frequency * t);
-                }
-
-                const auto out = static_cast<float> (envelope * value);
-
-                for (int channel = 0; channel < 2; ++channel)
-                    buffer.setSample (channel, start + sample, out);
-            }
-        }
-
-        const auto peak = buffer.getMagnitude (0, numSamples);
-
-        if (peak > 0.0f)
-            buffer.applyGain (juce::Decibels::decibelsToGain (peakDbfs) / peak);
-
-        return buffer;
-    }
 
     double rmsDb (const juce::AudioBuffer<float>& buffer)
     {
@@ -176,6 +116,7 @@ namespace
     std::vector<double> captureGainReduction (int detectorIndex, double noteHz, double seconds)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, listenSampleRate, listenBlockSize);
         processor.prepareToPlay (listenSampleRate, listenBlockSize);
 
@@ -255,6 +196,7 @@ namespace
         const auto spacing = input.getNumSamples() / 8;
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, listenSampleRate, listenBlockSize);
         processor.prepareToPlay (listenSampleRate, listenBlockSize);
 
@@ -554,6 +496,7 @@ TEST_CASE ("Listening: no voicing turns the drive control into an attenuator", "
     const auto renderVoicing = [&input] (int engineIndex, int voicingIndex, float drive)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, listenSampleRate, 512);
         processor.prepareToPlay (listenSampleRate, 512);
 
@@ -658,6 +601,7 @@ TEST_CASE ("Listening: every factory preset is load-and-play on a nominally trac
     const auto inputPeakDb = juce::Decibels::gainToDecibels (input.getMagnitude (0, input.getNumSamples()));
 
     CryptaAudioProcessor probe;
+    TestHelpers::restorePreviousStartupState (probe);
     const auto presets = probe.presetManager.getAllPresets();
 
     auto factoryCount = 0;
@@ -672,6 +616,7 @@ TEST_CASE ("Listening: every factory preset is load-and-play on a nominally trac
         INFO ("preset: " << entry.name);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, listenSampleRate, 512);
         processor.prepareToPlay (listenSampleRate, 512);
 
@@ -875,6 +820,7 @@ TEST_CASE ("Listening proxy table (measured, for the manual and the listening ga
     const auto inputRmsDb = rmsDb (input);
 
     CryptaAudioProcessor probe;
+    TestHelpers::restorePreviousStartupState (probe);
 
     for (const auto& entry : probe.presetManager.getAllPresets())
     {
@@ -882,6 +828,7 @@ TEST_CASE ("Listening proxy table (measured, for the manual and the listening ga
             continue;
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, listenSampleRate, 512);
         processor.prepareToPlay (listenSampleRate, 512);
         processor.presetManager.loadPreset (entry.name);

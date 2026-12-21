@@ -342,6 +342,7 @@ namespace
                                      int totalSamples)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sampleRate, preparedBlockSize);
 
         for (const auto& parameter : parameters)
@@ -675,6 +676,7 @@ TEST_CASE ("Offline vs realtime: the host's real bounce sequence, knob move incl
     const auto bounce = [] (double sampleRate, int bounceBlockSize, const ParameterSet& parameters)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sampleRate, liveBlockSize);
 
         for (const auto& parameter : parameters)
@@ -759,6 +761,7 @@ TEST_CASE ("Offline vs realtime: a freshly constructed instance renders exactly 
                                 const ParameterSet& parameters)
     {
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sampleRate, liveBlockSize);
 
         for (const auto& parameter : parameters)
@@ -861,6 +864,7 @@ TEST_CASE ("Offline vs realtime: the very first block is at level, not ramping u
         INFO ("drive engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, sampleRate, liveBlockSize);
 
         for (const auto& parameter : neutralWithTrims)

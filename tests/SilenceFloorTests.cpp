@@ -210,6 +210,7 @@ TEST_CASE ("Silence: a fresh instance fed digital silence emits nothing at all",
         INFO ("drive engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         prepareFresh (processor);
         TestHelpers::setParameter (processor, ParamIDs::driveEngine, static_cast<float> (engineIndex));
         processor.reset();
@@ -236,6 +237,7 @@ TEST_CASE ("Silence: every stage engaged, fed digital silence, still emits nothi
         INFO ("drive engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         prepareFresh (processor);
         TestHelpers::setParameter (processor, ParamIDs::driveEngine, static_cast<float> (engineIndex));
         engageEverything (processor);
@@ -267,6 +269,7 @@ TEST_CASE ("Silence: High Bias adds DC ahead of the shaper and the blocker takes
     // after the offset was first applied, so nothing here is a settling
     // artefact.
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     prepareFresh (processor);
     TestHelpers::setParameter (processor, ParamIDs::driveEngine, 1.0f); // Circuit
     TestHelpers::setParameter (processor, ParamIDs::highBias, 100.0f);
@@ -314,6 +317,7 @@ TEST_CASE ("Silence: a state with High Bias at 100 % restores without a DC thump
     const auto donorState = [] (float voicingIndex)
     {
         CryptaAudioProcessor donor;
+        TestHelpers::restorePreviousStartupState (donor);
         prepareFresh (donor);
         TestHelpers::setParameter (donor, ParamIDs::driveEngine, 1.0f); // Circuit
         TestHelpers::setParameter (donor, ParamIDs::highVoicing, voicingIndex);
@@ -338,6 +342,7 @@ TEST_CASE ("Silence: a state with High Bias at 100 % restores without a DC thump
             const auto state = donorState (voicingIndex);
 
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.setPlayConfigDetails (2, 2, silenceSampleRate, silenceBlockSize);
             processor.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
             processor.prepareToPlay (silenceSampleRate, silenceBlockSize);
@@ -368,6 +373,7 @@ TEST_CASE ("Silence: a state with High Bias at 100 % restores without a DC thump
             const auto state = donorState (voicingIndex);
 
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             prepareFresh (processor);
 
             juce::AudioBuffer<float> buffer (2, silenceBlockSize);
@@ -414,6 +420,7 @@ TEST_CASE ("Silence: the tail after a loud passage decays below the 24-bit floor
         INFO ("drive engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         prepareFresh (processor);
         TestHelpers::setParameter (processor, ParamIDs::driveEngine, static_cast<float> (engineIndex));
         engageEverything (processor);

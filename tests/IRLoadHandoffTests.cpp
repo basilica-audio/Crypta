@@ -83,6 +83,7 @@ TEST_CASE ("IRLoader: a load from outside process() is handed to the audio threa
 TEST_CASE ("IR slot: loading and clearing while audio runs stays finite", "[ir][processor][threading]")
 {
     CryptaAudioProcessor processor;
+    TestHelpers::restorePreviousStartupState (processor);
     TestHelpers::setParameter (processor, ParamIDs::irEnabled, 1.0f);
     TestHelpers::setParameter (processor, ParamIDs::irMix, 100.0f);
     processor.prepareToPlay (rate, 128);

@@ -185,6 +185,7 @@ TEST_CASE ("Adversarial input: every degenerate signal renders finite and bounde
             INFO ("engine " << engineIndex << ", signal " << nameOf (signal));
 
             CryptaAudioProcessor processor;
+            TestHelpers::restorePreviousStartupState (processor);
             processor.setPlayConfigDetails (2, 2, adversarialSampleRate, adversarialBlockSize);
             processor.prepareToPlay (adversarialSampleRate, adversarialBlockSize);
             configureHostile (processor, engineIndex);
@@ -232,6 +233,7 @@ TEST_CASE ("Adversarial input: the block size changing every block, including ze
         INFO ("engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, adversarialSampleRate, 512);
         processor.prepareToPlay (adversarialSampleRate, 512);
         configureHostile (processor, engineIndex);
@@ -286,6 +288,7 @@ TEST_CASE ("Adversarial input: the sample rate changing mid-stream, repeatedly, 
         INFO ("engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, 48000.0, 512);
         processor.prepareToPlay (48000.0, 512);
         configureHostile (processor, engineIndex);
@@ -340,6 +343,7 @@ TEST_CASE ("Adversarial input: a NaN/Inf-poisoned block does not crash, and the 
         INFO ("engine " << engineIndex);
 
         CryptaAudioProcessor processor;
+        TestHelpers::restorePreviousStartupState (processor);
         processor.setPlayConfigDetails (2, 2, adversarialSampleRate, adversarialBlockSize);
         processor.prepareToPlay (adversarialSampleRate, adversarialBlockSize);
         configureHostile (processor, engineIndex);
